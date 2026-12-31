@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.4.0
 
 - Random pops at the start of notes are gone. They came when a note took over a voice that had played another sound: 163
   `Orch Hit`, for example, or v3.87C's 59 `Vectoring` after other programs.
