@@ -107,6 +107,15 @@ The volume starts at 80 %. The outputs A to D always carry the K2000's own level
 its effect, and **OutA->Mix** and **OutB->Mix** on the K2000's Master page make A and B mono here too. (On the real one the
 separate jacks stay stereo.)
 
+A sound goes to A or B by the **Pair** on its program's OUTPUT page, or for a whole MIDI channel by **OutPair**: press **MIDI**,
+then the soft button **CHANLS**. v3.87C offers only `A(FX)` and `B(DRY)`, because the K2000 has two separate pairs. C and D are
+in your DAW too, but they normally stay silent. v1.0C still lists `C(DRY)` and `D(DRY)`, and there they work.
+
+**Setups from a DAW or a MIDI keyboard:** each zone of a setup listens to its own MIDI channel, so a keyboard on channel 1 plays
+only one of them. To play the whole setup, with the pitch and mod wheels, use v3.87C: press **MIDI**, then the soft button
+**RECV**, and set **LocalKbdCh** to 1. Channel 1 then acts like the K2000's own keys. The setting is kept with the memory; to play
+channels 1, 2 and 3 as separate parts, set it back to `None`. v1.0C does not have it.
+
 ## 4. OS versions
 
 One version is enough: K2000 Reborn runs the one whose ROMs are in the folder. With both there it starts with v3.87C, and
