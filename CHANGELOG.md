@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.3.0
 
 Three corrections of the sample chip, from the fork by leonardolopezchavira (issue #8):
 
@@ -13,6 +13,8 @@ Three corrections of the sample chip, from the fork by leonardolopezchavira (iss
 From the same fork:
 
 - On macOS there is also an Audio Unit, for DAWs that do not load a VST3, such as Logic Pro and GarageBand.
+
+The releases now have an archive for macOS on Apple Silicon too, beside those for Windows and Linux.
 
 ## 1.2.1
 
