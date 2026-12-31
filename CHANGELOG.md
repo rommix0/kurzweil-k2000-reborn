@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Held buttons repeat, as on the K2000: the arrows, Chan/Bank, plus and minus start after about .4 s and go on about nine times
+  a second.
+- The Master page's OutA->Mix, OutB->Mix (Stereo or Mono) and OutA->FX (L+R or L Only) work. Before, they changed nothing.
 - Setup ROMs v3.0 (base programs and Contemporary 800–899) and v4.0 (those and Orchestral 900–999) are recognized, each with a
   button in Settings and a memory of its own.
 - Wet/dry levels follow the scanner processor's own program: below about 29 % wet the effect is quieter than before, and above

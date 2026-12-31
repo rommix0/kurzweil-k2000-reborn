@@ -116,7 +116,7 @@ void Machine::powerOn() {
     scsi_.powerOn();
     for (auto& frame : others_) std::fill(frame, frame + 6, 0.);
     latch_ = 0;
-    clock_ = target_ = nextScannerByte_ = nextMidiByte_ = made_ = 0;
+    clock_ = target_ = nextScannerByte_ = nextMidiByte_ = nextButtonTask_ = made_ = 0;
     midiIn_ = midiOut_ = sentIn_ = sentOut_ = 0;
     scannerHas_ = false;
     cpu.reset();
@@ -212,6 +212,9 @@ void Machine::makeSample(double out[8]) {
     if (effects) {
         std::copy(a, a + 2, out);
         std::swap_ranges(others, others + 6, out + 2);
+        const double left = out[2], right = out[3];  // OutB->Mix: switches 3 and 6 (service manual, audio path 1)
+        if (scanner.switches() & 4) out[2] += right;
+        if (scanner.switches() & 0x20) out[3] += left;
     }
 }
 
@@ -234,6 +237,7 @@ void Machine::serve() {
         if (channel == kScannerChannel) {  // the panel and the effects unit are on the same line
             scanner.fromOs(byte);
             fx.levels(scanner.dry(), scanner.effect());
+            fx.switches(scanner.switches());
             fx.hear(byte);
         } else if (channel == kMidiChannel) {
             if (sentIn_ - sentOut_ == sent_.size()) ++sentOut_;
@@ -242,6 +246,10 @@ void Machine::serve() {
     if (midiIn_ != midiOut_ && clock_ >= nextMidiByte_ && io_.receive(kMidiChannel, midi_[midiOut_ % midi_.size()])) {
         ++midiOut_;
         nextMidiByte_ = clock_ + kSerialByte;
+    }
+    if (clock_ >= nextButtonTask_) {
+        scanner.buttonTask();
+        nextButtonTask_ += Scanner::kButtonTask;
     }
     if (clock_ < nextScannerByte_) return;
     if (!scannerHas_) scannerHas_ = scanner.next(scannerByte_);

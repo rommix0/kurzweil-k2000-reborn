@@ -29,6 +29,9 @@ public:
     const std::array<uint8_t, 0x2000>& ram() const { return ram_; }
     void hear(uint8_t byte);           // from the OS's serial line; lost in the second after power on, before the firmware listens
     void levels(int dry, int effect);  // the scanner's volumes, 0 to 127: half a dB a step down to 63, one dB below, 0 is off
+    // Bit n closes analog switch n + 1 (service manual, audio paths 1 and 2). 0: the right side enters the effect, 1: its dry side
+    // stays at full level, 3 and 4: the dry right side to the left too, and the left one to the right. 2 and 5 belong to pair B.
+    void switches(uint8_t closed) { switches_ = closed; }
     void sample(const double pairA[2], double out[2]);  // one 48 kHz sample, 1.0 = one voice at full scale
     const uint16_t* effect() const { return dsp_.bank(1); }  // the 240 words of the loaded effect
 
@@ -54,6 +57,7 @@ private:
     Level dryLevel_, effectLevel_;
     int effectTarget_;
     bool muted_;
+    uint8_t switches_;
 };
 
 }  // namespace k2

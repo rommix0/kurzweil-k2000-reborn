@@ -29,6 +29,31 @@ TEST(scanner_button) {  // the third byte is $7F for both: the HARD RESET menu d
     CHECK(drain(s) == (Bytes{0x91, 0x0D, 0x7F, 0x81, 0x0D, 0x7F}));
 }
 
+TEST(scanner_repeat) {  // its ROM, run by decode/scanner_run.py: only $10 to $17, 40 rounds, then every 10
+    k2::Scanner s;
+    drain(s);
+    const auto rounds = [&](int n) { for (int i = 0; i < n; ++i) s.buttonTask(); return drain(s); };
+    for (int code = 0; code < 0x48; ++code) {
+        const auto c = uint8_t(code);
+        s.button(c, true);
+        CHECK(rounds(39) == (Bytes{0x91, c, 0x7F}));
+        const bool repeats = code >= 0x10 && code <= 0x17;
+        const Bytes again = repeats ? Bytes{0xA1, c, 0x7F} : Bytes{};
+        CHECK(rounds(1) == again);
+        CHECK(rounds(9).empty());
+        CHECK(rounds(1) == again);
+        s.button(c, false);
+        CHECK(rounds(100) == (Bytes{0x81, c, 0x7F}));
+    }
+    s.button(0x16, true);  // while the OS takes nothing only one waits
+    for (int i = 0; i < 1000; ++i) s.buttonTask();
+    CHECK(drain(s) == (Bytes{0x91, 0x16, 0x7F}));
+    CHECK(rounds(1) == (Bytes{0xA1, 0x16, 0x7F}));
+    s.reset();
+    drain(s);
+    CHECK(rounds(100).empty());
+}
+
 TEST(scanner_wheel) {  // two bytes: $40 + clicks (ROM $1D310)
     k2::Scanner s;
     drain(s);
@@ -102,7 +127,11 @@ TEST(scanner_leds_and_contrast) {
     CHECK_EQ(s.contrast(), 0x50);
     CHECK_EQ(s.effect(), 0x22);
     CHECK_EQ(s.dry(), 0x33);
+    CHECK_EQ(s.switches(), 1);
+    for (uint8_t b : Bytes{0xB1, 0x40, 0x7E}) s.fromOs(b);
+    CHECK_EQ(s.switches(), 0x3E);
     s.reset();
+    CHECK_EQ(s.switches(), 1);
     CHECK_EQ(s.leds(), 0);
     CHECK_EQ(s.contrast(), 0x40);
 }

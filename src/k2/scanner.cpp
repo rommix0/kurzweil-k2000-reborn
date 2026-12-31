@@ -9,6 +9,8 @@ void Scanner::reset() {
     last_ = status_ = volume_[0] = volume_[1] = 0;
     leds_ = 0;
     contrast_ = 0x40;
+    switches_ = 1;
+    repeat_.fill(0);
     number_ = 0xFF;
     report();
 }
@@ -23,7 +25,21 @@ void Scanner::send(std::initializer_list<uint8_t> message) {
     for (uint8_t v : message) queue_[in_++ % queue_.size()] = v;
 }
 
-void Scanner::button(uint8_t code, bool down) { send({uint8_t(down ? 0x91 : 0x81), code, 0x7F}); }
+void Scanner::button(uint8_t code, bool down) {
+    send({uint8_t(down ? 0x91 : 0x81), code, 0x7F});
+    if (code >> 3 == 2) repeat_[code & 7] = down ? 40 : 0;
+}
+
+// As the ROM does it ($C7A3): 40 rounds to the first repeat, then 10 to each.
+void Scanner::buttonTask() {
+    for (size_t i = 0; i < repeat_.size(); ++i) {
+        if (!repeat_[i] || --repeat_[i]) continue;
+        repeat_[i] = 1;
+        if (waiting()) continue;  // the OS is busy: they don't pile up
+        send({0xA1, uint8_t(0x10 + i), 0x7F});
+        repeat_[i] = 10;
+    }
+}
 
 void Scanner::wheel(int clicks) {
     while (clicks) {
@@ -67,6 +83,7 @@ void Scanner::fromOs(uint8_t byte) {
     } else {
         if (status_ == 0xB1 && number_ == 0) contrast_ = byte;
         if (status_ == 0xB1 && (number_ == 1 || number_ == 2)) volume_[number_ - 1] = byte;  // 1: effect, 2: dry
+        if (status_ == 0xB1 && number_ == 0x40) switches_ = byte & 0x3F;
         if (status_ == 0x91 && number_ >> 3 == 8) leds_ = uint8_t((leds_ & ~(1 << (number_ & 7))) | (byte ? 1 : 0) << (number_ & 7));
         number_ = 0xFF;
     }

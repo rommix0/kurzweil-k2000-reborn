@@ -95,6 +95,54 @@ TEST(fw_plus_changes_program) {
     CHECK_EQ(selected(*m), 1);
 }
 
+TEST(fw_held_buttons_repeat) {  // .43 s to the first repeat, then .11 s: 6 or 7 presses in a second
+    for (const char* os : {"1.0C", "3.87C"}) {
+        auto m = running(os);
+        if (!m) return;
+        const auto hold = [&](Button b) {
+            m->scanner.button(uint8_t(b), true);
+            m->run(1000 * kMs);
+            m->scanner.button(uint8_t(b), false);
+            m->run(300 * kMs);
+            return selected(*m);
+        };
+        const int up = hold(Button::Plus);
+        CHECK(up == 7 || up == 8);
+        m->run(2000 * kMs);  // released: it stays
+        CHECK_EQ(selected(*m), up);
+        const int down = hold(Button::Up);
+        CHECK(down == up - 6 || down == up - 7);
+        CHECK_EQ(hold(Button::Enter), down);
+    }
+}
+
+TEST(fw_output_settings) {  // OutA->Mix, OutB->Mix and OutA->FX of the Master page
+    for (const char* os : {"1.0C", "3.87C"}) {
+        auto m = running(os);
+        if (!m) return;
+        CHECK_EQ(m->scanner.switches(), 0x01);
+        press(*m, Button::Master);
+        press(*m, Button::Right);
+        press(*m, Button::Minus);
+        CHECK(shows(*m, "OutA->Mix:Mono"));
+        CHECK_EQ(m->scanner.switches(), 0x19);
+        press(*m, Button::Down);
+        press(*m, Button::Minus);
+        CHECK(shows(*m, "OutB->Mix:Mono"));
+        CHECK_EQ(m->scanner.switches(), 0x3D);
+        press(*m, Button::Down);
+        press(*m, Button::Minus);
+        CHECK(shows(*m, "OutA->FX :L Only"));
+        CHECK_EQ(m->scanner.switches(), 0x3E);
+        const auto ram = m->ram();  // they are kept when it is switched off
+        m = firmwareMachine(os);
+        CHECK(m->setRam(ram));
+        m->powerOn();
+        m->run(5000 * kMs);
+        CHECK_EQ(m->scanner.switches(), 0x3E);
+    }
+}
+
 TEST(fw_wheel_changes_program) {
     auto m = running();
     if (!m) return;

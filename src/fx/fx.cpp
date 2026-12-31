@@ -99,6 +99,7 @@ void Fx::reset() {
     dry_.fill({});
     effectTarget_ = 0;
     muted_ = true;
+    switches_ = 1;
     dryLevel_ = effectLevel_ = {-127 / 2., -127 / 2., -127 / 2.};
     dsp_.reset();
     cpu_.reset();
@@ -154,7 +155,7 @@ static constexpr double kVoices = 8;
 static constexpr double kFull = kVoices * 8 / 6;  // the unit's converters reach 8 V
 
 void Fx::sample(const double pairA[2], double out[2]) {
-    heard_[now_ % heard_.size()] = (pairA[0] + pairA[1]) / kFull;
+    heard_[now_ % heard_.size()] = (pairA[0] + (switches_ & 1 ? pairA[1] : 0)) / kFull;
     dry_[now_ % dry_.size()] = {pairA[0], pairA[1]};
     while (unit_ * 36 / 25 + FxFilters::kInAhead <= now_) tick();
     const uint64_t at = (now_ - kDelay) * 25, first = at / 36 + FxFilters::kOutAhead - (FxFilters::kTaps - 1);
@@ -167,8 +168,11 @@ void Fx::sample(const double pairA[2], double out[2]) {
     const auto& dry = dry_[(now_ - kDelay) % dry_.size()];
     // back by kFull * 6/8 (volts), then 20k into the effect's amplifier and 15k behind it: 8/6 * 15/20 = 1
     const double d = dryLevel_.next(), e = effectLevel_.next();
-    out[0] = d * dry[0] + e * left * kVoices;
-    out[1] = d * dry[1] + e * right * kVoices;
+    const double dryLeft = d * dry[0], dryRight = (switches_ & 2 ? 1 : d) * dry[1];
+    out[0] = dryLeft + e * left * kVoices;
+    out[1] = dryRight + e * right * kVoices;
+    if (switches_ & 8) out[0] += dryRight;
+    if (switches_ & 0x10) out[1] += dryLeft;
     ++now_;
 }
 

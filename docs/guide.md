@@ -88,6 +88,7 @@ allow it: your ROM files or disks are there.
   PressForThunder! only rumbles when pressed. Your keyboard's aftertouch works too.
 - A right click presses a button together with its neighbour, as two fingers do on the real one: arrows, Chan/Bank, plus
   and minus, soft buttons 1+2, 3+4, 5+6. On a foot switch it holds the pedal.
+- Hold an arrow, Chan/Bank, plus or minus and it repeats.
 - On a Mac, Control and a click is a right click too.
 - The mouse wheel over the display or the big wheel turns the Alpha Wheel: down for the next program, up for the one before.
 - **Keyboard** hides the keys, sliders, wheels and pedals, and shows them again. The drives stay, under the buttons.
@@ -102,7 +103,9 @@ allow it: your ROM files or disks are there.
   fully up, the loudest passages go over full scale. Projects saved before this choice existed open at 0 dB.
 - **Color**: black, or indigo as on the K2VX, with a blue panel and a black wheel. The sound and the display stay the same.
 
-The volume starts at 80 %. The outputs A to D always carry the K2000's own level.
+The volume starts at 80 %. The outputs A to D always carry the K2000's own level. They are the parts of the mix: A comes with
+its effect, and **OutA->Mix** and **OutB->Mix** on the K2000's Master page make A and B mono here too. (On the real one the
+separate jacks stay stereo.)
 
 ## 4. OS versions
 

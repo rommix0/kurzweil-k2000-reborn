@@ -47,6 +47,7 @@ public:
     void powerOn();             // battery RAM is kept
     void run(uint64_t clocks);  // whole instructions; the overshoot counts toward the next call; no sound
     // Runs until that many 48 kHz samples are made: output pairs A to D, left and right, 1 = full scale of one voice.
+    // They are what goes to the mix: A with its effect, A and B in mono if the Master page says so.
     void render(double (*out)[8], int frames);
     bool midi(const uint8_t* bytes, int count);  // for MIDI In; queued whole, or false and nothing
     static constexpr int kMidiQueue = 1 << 19;   // its length: a dump of the whole memory fits
@@ -108,7 +109,7 @@ private:
     std::atomic<uint32_t> sampleWrites_{0};
     uint64_t used_ = 0;  // the pieces of sample RAM with anything in them, a bit each
     uint8_t latch_ = 0;  // $7E0001; bit 4 swaps ROM and RAM until the next power-on, bits 3 to 0: sample memory seen at $800000
-    uint64_t clock_ = 0, target_ = 0, nextScannerByte_ = 0, nextMidiByte_ = 0;
+    uint64_t clock_ = 0, target_ = 0, nextScannerByte_ = 0, nextMidiByte_ = 0, nextButtonTask_ = 0;
     uint64_t made_ = 0;  // samples since power-on
     double others_[Fx::kDelay][6];  // pairs B to D wait as long as A takes through the effects unit
     std::vector<uint8_t> midi_;

@@ -201,6 +201,36 @@ TEST(snd_hash_effect) {  // the same with the effects unit
     }
 }
 
+TEST(snd_mono) {  // the dry sides of pair A or B are added on both sides; nothing else changes
+    const struct { const char* os; int program, closed; size_t pair; } cases[] = {{"1.0C", 2, 0x19, 0}, {"3.87C", 198, 0x25, 2}};  // Click plays on B
+    for (const auto& c : cases) {
+        std::vector<Frame> plain;
+        for (int closed : {0x01, c.closed}) {
+            auto m = running(c.os);
+            if (!m) return;
+            choose(*m, c.program);
+            send(*m, {0xB0, 10, 20});  // off the centre
+            for (int b : {0xB1, 1, 0, 2, 0x7F, 0x40, closed}) m->scanner.fromOs(uint8_t(b));  // dry only
+            m->fx.levels(127, 0);
+            m->fx.switches(uint8_t(closed));
+            render(*m, .5);
+            send(*m, {0x90, 60, 100});
+            const auto v = render(*m, .5);
+            if (plain.empty()) plain = v;
+            double left = 0, right = 0, most = 0;
+            for (size_t i = 0; i < v.size(); ++i) {
+                Frame want = plain[i];
+                left = std::max(left, std::abs(want[c.pair]));
+                right = std::max(right, std::abs(want[c.pair + 1]));
+                if (closed == c.closed) want[c.pair] = want[c.pair + 1] = want[c.pair] + want[c.pair + 1];
+                for (size_t k = 0; k < 8; ++k) most = std::max(most, std::abs(v[i][k] - want[k]));
+            }
+            CHECK(left > .001 && right > .001);
+            CHECK(most < 1e-6);  // "off" leaves the effect at -127.5 dB
+        }
+    }
+}
+
 TEST(snd_effect_follows_program) {
     auto m = running();
     if (!m) return;

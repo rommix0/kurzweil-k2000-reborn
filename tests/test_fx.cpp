@@ -3,6 +3,7 @@
 #include <cmath>
 #include <complex>
 #include <memory>
+#include <tuple>
 
 #include "check.h"
 #include "fx/fx.h"
@@ -201,6 +202,38 @@ TEST(fx_level_curve) {  // the converter values of the scanner's own ROM (decode
         const Stereo in{1, 1};
         for (int i = 0; i <= k2::Fx::kDelay; ++i) fx->sample(in.data(), out.data());
         CHECK(std::abs(20 * std::log10(out[0]) + converter / 2.) < .01);
+    }
+}
+
+TEST(fx_switches) {  // service manual, audio paths 1 and 2; .5 on the left and .25 on the right, the dry level 3 dB down
+    const double d = std::pow(10., -3 / 20.);
+    for (const auto& [closed, left, right] : {std::tuple{0x01, .5 * d, .25 * d}, {0x02, .5 * d, .25}, {0x19, .75 * d, .75 * d},
+                                              {0x1A, .5 * d + .25, .5 * d + .25}, {0x25, .5 * d, .25 * d}}) {
+        auto fx = blank();
+        if (!fx) return;
+        fx->levels(121, 0);
+        fx->switches(uint8_t(closed));
+        play(*fx, 1.5);
+        Stereo out{};
+        const Stereo in{.5, .25};
+        for (int i = 0; i <= k2::Fx::kDelay; ++i) fx->sample(in.data(), out.data());
+        CHECK(std::abs(out[0] - left) < 1e-4 && std::abs(out[1] - right) < 1e-4);
+    }
+}
+
+TEST(fx_left_only) {  // the right side enters the effect or not
+    for (int closed : {1, 2}) {
+        auto fx = loaded(1, 0);
+        if (!fx) return;
+        fx->switches(uint8_t(closed));
+        Draws draws;
+        std::vector<Stereo> y(48000);
+        for (Stereo& v : y) {
+            const double in[2] = {0, .1 * draws.next() / 2147483648.};
+            fx->sample(in, v.data());
+        }
+        const double effect = decibels(y, 0, 24000, 24000);
+        CHECK(closed == 1 ? effect > -60 : effect < -100);
     }
 }
 
