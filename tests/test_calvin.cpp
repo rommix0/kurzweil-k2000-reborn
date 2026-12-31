@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <cmath>
+#include <functional>
 #include <utility>
 
 #include "calvin/calvin.h"
@@ -40,6 +41,16 @@ std::vector<int16_t> sine(int words, double period) {
     std::vector<int16_t> v;
     for (int i = 0; i < words; ++i) v.push_back(int16_t(std::lround(20000 * std::sin(2 * kPi * i / period))));
     return v;
+}
+
+// The largest error of v, from sample `from` on, against `wave` at the level the chip's filter gives it: at most 0.5 dB from its own.
+double errorAgainst(const std::vector<int32_t>& v, size_t from, const std::function<double(size_t)>& wave) {
+    double both = 0, square = 0, error = 0;
+    for (size_t i = from; i < v.size(); ++i) both += v[i] / 32768. * wave(i), square += wave(i) * wave(i);
+    const double gain = both / square;
+    CHECK(std::abs(20 * std::log10(gain)) < .5);
+    for (size_t i = from; i < v.size(); ++i) error = std::max(error, std::abs(v[i] / 32768. - gain * wave(i)));
+    return error;
 }
 
 int32_t peak(const std::vector<int32_t>& v) {
@@ -92,10 +103,7 @@ TEST(calvin_clean) {
     Player p(sine(40000, 40));
     p.start(0, 0, 0, 39999, 0x4D0A);
     const auto v = p.play(0, 4000);
-    double error = 0;
-    for (int i = 100; i < 4000; ++i)
-        error = std::max(error, std::abs(v[size_t(i)] / 32768. - 20000 * std::sin(2 * kPi * i * 0x4D0A / 32768. / 40)));
-    CHECK(error < 20000 * .001);  // -60 dB
+    CHECK(errorAgainst(v, 100, [](size_t i) { return 20000 * std::sin(2 * kPi * double(i) * 0x4D0A / 32768. / 40); }) < 20000 * .001);  // -60 dB
 }
 
 TEST(calvin_start_after_loop_start) {
@@ -154,17 +162,20 @@ TEST(calvin_rate_glides) {
 
 namespace {
 
-// Which words of a ramp are heard, one per sample at rate 1.
-std::vector<int> words(Player& p, int count) {
-    std::vector<int> v;
-    for (int32_t x : p.play(0, count)) v.push_back(x >> 15);
-    return v;
-}
-
 Player ramp() {
     std::vector<int16_t> rom(1000);
-    for (size_t i = 0; i < rom.size(); ++i) rom[i] = int16_t(i);
+    for (size_t i = 0; i < rom.size(); ++i) rom[i] = int16_t(i * 30);
     return Player(rom);
+}
+
+// The filter mixes neighboring words, also at rate 1. So the order of the words is checked against a voice that plays the same
+// words forwards, one after the other: word(i) is the number of the word of the ramp that must come at sample i.
+void checkOrder(Player& p, int count, const std::function<int(int)>& word) {
+    std::vector<int16_t> rom;
+    for (int i = 0; i < count + 20; ++i) rom.push_back(int16_t(word(i) * 30));
+    Player forwards(rom);
+    forwards.start(0, 0, 0, uint32_t(rom.size() - 1), 0x8000);
+    CHECK(p.play(0, count) == forwards.play(0, count));
 }
 
 }  // namespace
@@ -172,10 +183,9 @@ Player ramp() {
 TEST(calvin_bidirectional) {
     Player p = ramp();
     p.start(0, 100, 100, 109, 0x8000, 5);
-    const std::vector<int> heard = words(p, 45);
-    for (int i = 0; i < 45; ++i) CHECK_EQ(heard[size_t(i)], 109 - std::abs(9 - i % 18));
+    checkOrder(p, 45, [](int i) { return 109 - std::abs(9 - i % 18); });
     p.start(0, 200, 200, 200, 0x8000, 5);  // a single word
-    for (int w : words(p, 5)) CHECK_EQ(w, 200);
+    checkOrder(p, 5, [](int) { return 200; });
 }
 
 TEST(calvin_bidirectional_turns_smoothly) {
@@ -185,20 +195,19 @@ TEST(calvin_bidirectional_turns_smoothly) {
     Player p(rom);
     p.start(0, 0, 0, 20, 0x4000, 5);
     const auto y = p.play(0, 400);
-    for (int i = 100; i < 400; ++i) CHECK(std::abs(y[size_t(i)] / 32768. - 20000 * std::cos(kPi * i / 40)) < 20);
+    CHECK(errorAgainst(y, 100, [](size_t i) { return 20000 * std::cos(kPi * double(i) / 40); }) < 20);
 }
 
 TEST(calvin_reverse) {
     Player p = ramp();
     p.start(0, 109, 100, 109, 0x8000, 3);
-    const std::vector<int> heard = words(p, 25);
-    for (int i = 0; i < 25; ++i) CHECK_EQ(heard[size_t(i)], 109 - i % 10);
+    checkOrder(p, 25, [](int i) { return 109 - i % 10; });
     p.start(0, 150, 100, 109, 0x8000, 3);  // from above its end: down to the loop point, then round the loop
-    const std::vector<int> above = words(p, 80);
-    for (int i = 0; i < 80; ++i) CHECK_EQ(above[size_t(i)], i <= 50 ? 150 - i : 109 - (i - 51) % 10);
+    checkOrder(p, 80, [](int i) { return i <= 50 ? 150 - i : 109 - (i - 51) % 10; });
     p.start(0, 150, 100, 100, 0x8000, 3);  // once
-    const std::vector<int> once = words(p, 80);
-    for (int i = 0; i < 80; ++i) CHECK_EQ(once[size_t(i)], std::max(100, 150 - i));
+    checkOrder(p, 45, [](int i) { return 150 - i; });
+    p.play(0, 20);
+    checkOrder(p, 20, [](int) { return 100; });
 }
 
 TEST(calvin_noise) {
@@ -211,7 +220,7 @@ TEST(calvin_noise) {
     double mean = 0, square = 0;
     for (int32_t x : a) mean += x / 1073741824. / double(a.size()), square += std::pow(x / 1073741824., 2) / double(a.size());
     CHECK(std::abs(mean) < .02);
-    CHECK(std::abs(std::sqrt(3 * square) - 1) < .02);
+    CHECK(std::abs(std::sqrt(3 * square) - .923) < .02);  // the filter takes .7 dB of white noise away
     CHECK(a == play(0, 0x8000));
     CHECK(a != play(1, 0x8000));
 
@@ -296,4 +305,91 @@ TEST(calvin_plays_ram) {
     CHECK_EQ(peak(b.play(3, 100)), 0);
     b.start(3, 0x1FFFFFF, 0x1FFFFFF, 0x2000000 + 2000, 0x8000);  // begins outside
     CHECK_EQ(peak(b.play(3, 100)), 0);
+}
+
+TEST(calvin_filter) {  // the response measured on a K2000 with OS 3.87; u: the frequency, 1 = half the rate of the words
+    constexpr int kWords = 4000, kRate = 13107, kFrames = 20000;
+    const auto level = [&](double u, double heard) {  // dB at the frequency `heard` when the words hold the frequency u
+        std::vector<int16_t> rom;
+        for (int i = 0; i < kWords; ++i) rom.push_back(int16_t(std::lround(12000 * std::cos(kPi * u * i))));
+        Player p(rom);
+        p.start(0, 0, 0, kWords - 1, kRate);
+        const auto y = p.play(0, kFrames);
+        double re = 0, im = 0;
+        for (int i = 0; i < kFrames; ++i) {
+            const double w = y[size_t(i)] * (1 - std::cos(2 * kPi * (i + .5) / kFrames)), a = kPi * heard * i * kRate / 32768;
+            re += w * std::cos(a);
+            im += w * std::sin(a);
+        }
+        return 10 * std::log10(re * re + im * im + 1e-30);
+    };
+    const double low = level(.01, .01);
+    const double measured[][2] = {{.1, .3}, {.2, .5}, {.3, .3}, {.4, -.2}, {.5, -.4}, {.6, .1}, {.66, .25}, {.74, -.8}, {.82, -3}, {.9, -7.2}, {.98, -13.5}};
+    for (const auto& m : measured) CHECK(std::abs(level(m[0], m[0]) - low - m[1]) < .4);
+    CHECK(level(.05, 1.95) - low < -90);  // almost no false tones
+    CHECK(level(.5, 1.5) - low < -60);
+}
+
+TEST(calvin_stereo) {  // bit 5 of the run register starts the next voice too
+    Player p(std::vector<int16_t>(1000, 10000));
+    const auto sounding = [&] {
+        p.play(0, 20);
+        std::vector<int> v;
+        for (int n = 0; n < 24; ++n)
+            if (p.out[n]) v.push_back(n);
+        return v;
+    };
+    p.start(5, 0, 0, 999, 0x8000, 0);
+    p.start(4, 0, 0, 999, 0x8000, 0x21);
+    CHECK(sounding() == (std::vector<int>{4, 5}));
+    CHECK_EQ(p.out[4], p.out[5]);
+    p.c.write(5 * 32 + 0x16, 0);  // each side stops by itself
+    CHECK(sounding() == std::vector<int>{4});
+    p.c.write(4 * 32 + 0x16, 0x20);  // no run bit: nothing starts
+    CHECK(sounding().empty());
+    p.start(4, 0, 0, 999, 0x8000, 1);
+    CHECK(sounding() == std::vector<int>{4});
+    p.start(23, 0, 0, 999, 0x8000, 0x21);  // there is no voice after the last one
+    CHECK(sounding() == (std::vector<int>{4, 23}));
+}
+
+TEST(calvin_portamento_changes_sample) {
+    std::vector<int16_t> rom = sine(4000, 100);
+    for (size_t i = 2000; i < 4000; ++i) rom[i] = int16_t(-rom[i] / 2);
+    const auto place = [](Player& p, int voice, uint32_t start, uint32_t loop, uint32_t end) {  // in the order of the OS
+        p.address(voice, 8, loop);
+        p.address(voice, 4, end);
+        p.address(voice, 0, start);
+    };
+    Player p(rom), fresh(rom);
+    p.start(0, 0, 100, 1999, 0x8000);
+    p.start(1, 0, 100, 1999, 0x8000);
+    fresh.start(1, 0, 100, 1999, 0x8000);
+    p.play(0, 700);
+    fresh.play(1, 700);
+    place(p, 0, 2000, 2100, 3999);
+    p.c.write(0x12, 0x5000);
+    fresh.start(0, 2000, 2100, 3999, 0x5000);
+    for (int i = 0; i < 6000; ++i) {  // at once, with the new rate, round the new loop; the other voice goes on
+        p.c.sample(p.out);
+        fresh.c.sample(fresh.out);
+        CHECK(p.out[0] == fresh.out[0] && p.out[1] == fresh.out[1]);
+    }
+    p.c.write(0x12, 0x8000);  // the next rate glides again
+    fresh.c.write(0x12, 0x8000);
+    CHECK(p.play(0, 600) == fresh.play(0, 600));
+
+    Player noise(rom), same(rom);  // noise has no sample to change
+    noise.start(0, 0, 0, 0, 0x8000, 7);
+    same.start(0, 0, 0, 0, 0x8000, 7);
+    noise.play(0, 100);
+    same.play(0, 100);
+    place(noise, 0, 2000, 2100, 3999);
+    CHECK(noise.play(0, 100) == same.play(0, 100));
+
+    Player off(rom);  // a place outside the ROM: silence
+    off.start(0, 0, 100, 1999, 0x8000);
+    off.play(0, 100);
+    place(off, 0, 2000, 2100, 4000);
+    CHECK_EQ(peak(off.play(0, 100)), 0);
 }

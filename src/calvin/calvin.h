@@ -21,7 +21,7 @@ public:
 
 private:
     struct Voice {
-        bool running, sounding, looped;
+        bool running, sounding, looped, moved;  // moved: to another sample, and the rate for it comes next
         const int16_t* data;            // ROM or RAM; start, end and loop count from there
         int mode;                       // 0 normal, 1 reverse, 2 bidirectional, 3 noise
         int64_t loop, end, start;       // on the voice's path, which always runs upwards; word() turns it into the ROM's words

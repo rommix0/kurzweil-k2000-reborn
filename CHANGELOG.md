@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+Three corrections of the sample chip, from the fork by leonardolopezchavira (issue #8):
+
+- Programs with portamento play in tune, for example 99 `Modular Lead` and 70 `Lucky Lead`. When a glide reached another
+  sample of the keymap, the old sample went on at the new one's speed, so notes came out at random pitches.
+- Stereo samples play on both sides, for example 4 `Preview Drums`. Before, only one of the two was heard.
+- The filter between the words of a sample follows the response that the fork's author measured on a K2000. The very highest
+  treble is a little softer; most programs change by less than half a dB below 16 kHz.
+
 ## 1.2.1
 
 - Setup ROM v1.2TS (the original K2000 base bank, programs 1–199 including 127 `Touch Down`) is used at the very first start
