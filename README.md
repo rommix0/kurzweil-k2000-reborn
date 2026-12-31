@@ -2,9 +2,9 @@
 
 # K2000 Reborn
 
-An emulator of the Kurzweil K2000 synthesizer, as a standalone app and a VST3 for 64-bit Windows and Linux. It runs the
-K2000's original operating system and the original firmware of its effects unit, so the pages, the programs and the
-editing are those of the real machine.
+An emulator of the Kurzweil K2000 synthesizer, as a standalone app and a VST3 for 64-bit Windows and Linux and for macOS on Apple
+Silicon. It runs the K2000's original operating system and the original firmware of its effects unit, so the pages, the
+programs and the editing are those of the real machine.
 
 **ROMs are not included.** You need dumps of a K2000's ROMs; the [guide](docs/guide.md#1-rom-files) lists which.
 
@@ -61,6 +61,14 @@ On macOS 11 or later, with the Xcode command line tools:
     cmake --build build-app --parallel
 
 `tools/dist.ps1` (Windows), `tools/dist.sh` (Linux) and `tools/dist-mac.sh` (Apple Silicon) make the release archives.
+
+To publish a release, give `app/CMakeLists.txt` the new version (three places), rename "Unreleased" in `CHANGELOG.md` to it,
+commit, and push a tag with that version:
+
+    git tag v1.3.0
+    git push origin main v1.3.0
+
+GitHub then builds and tests all three archives and publishes them, with that part of the changelog as the text.
 
 ## Testing
 
