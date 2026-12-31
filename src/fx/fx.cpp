@@ -108,10 +108,16 @@ void Fx::hear(uint8_t byte) {
     if (cpu_.listening() && queueIn_ - queueOut_ < queue_.size()) queue_[queueIn_++ % queue_.size()] = byte;
 }
 
+// The scanner's level, 0 to 127, in dB: its ROM ($CD17) makes the converter's value from it, and the amplifier takes half a dB per bit.
+static double levelDb(int level) {
+    const int x = 127 - std::min(level, 127);
+    return -(x < 64 ? x : x < 127 ? 2 * x - 64 : 255) / 2.;
+}
+
 void Fx::levels(int dry, int effect) {
-    if (dry >= 0) dryLevel_.target = (std::min(dry, 127) - 127) / 2.;
+    if (dry >= 0) dryLevel_.target = levelDb(dry);
     effectTarget_ = std::min(effect, 127);
-    effectLevel_.target = muted_ ? -100 : (effectTarget_ - 127) / 2.;
+    effectLevel_.target = muted_ ? -100 : levelDb(effectTarget_);
 }
 
 // The control voltage, in dB, passes two stages of 220k and .1 uF.

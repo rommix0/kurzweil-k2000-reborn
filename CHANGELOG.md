@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Wet/dry levels follow the scanner processor's own program: below about 29 % wet the effect is quieter than before, and above
+  71 % the dry sound is. With OS v1.0C this changes 12 `Rockin' Lead`,
+  25 `Alien Factory`, 66 `Soon`, 122 `Star Voisses` and 183 `Warm Bell`; with v3.87C and setup ROM v1.2TS 146 `Walking Bass`
+  and 164 `Glassy Eyes`. A few more change when a controller moves their effect level. The difference is slight.
+
 ## 1.3.0
 
 Three corrections of the sample chip, from the fork by leonardolopezchavira (issue #8):

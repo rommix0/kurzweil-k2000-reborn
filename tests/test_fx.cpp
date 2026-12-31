@@ -191,6 +191,19 @@ TEST(fx_dry) {
     for (size_t i = k2::Fx::kDelay; i < out.size(); ++i) CHECK(out[i] == in[i - k2::Fx::kDelay]);
 }
 
+TEST(fx_level_curve) {  // the converter values of the scanner's own ROM (decode/scanner.py), half a dB each
+    for (const auto& [level, converter] : {std::pair{127, 0}, {121, 6}, {64, 63}, {63, 64}, {62, 66}, {51, 88}, {45, 100}, {1, 188}, {0, 255}}) {
+        auto fx = blank();
+        if (!fx) return;
+        fx->levels(level, 0);
+        play(*fx, 1.5);
+        Stereo out{};
+        const Stereo in{1, 1};
+        for (int i = 0; i <= k2::Fx::kDelay; ++i) fx->sample(in.data(), out.data());
+        CHECK(std::abs(20 * std::log10(out[0]) + converter / 2.) < .01);
+    }
+}
+
 TEST(fx_headroom) {  // several loud voices together get as much effect as one: factory songs reach 5.6 on a side
     auto soft = loaded(1, 0), loud = loaded(1, 0);
     if (!soft) return;

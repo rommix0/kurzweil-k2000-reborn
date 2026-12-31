@@ -22,7 +22,7 @@ public:
     int room() const { return int(queue_.size() - (in_ - out_)); }  // free bytes of what waits for the OS
     bool next(uint8_t& byte);              // next byte for the OS
     void fromOs(uint8_t byte);
-    int dry() const { return volume_[1]; }     // of pair A, 0 to 127, half a dB a step
+    int dry() const { return volume_[1]; }     // of pair A, 0 to 127, see Fx::levels
     int effect() const { return volume_[0]; }  // of what the effects unit returns
     uint8_t leds() const { return leds_; }          // bit n: the light of button $40 + n
     uint8_t contrast() const { return contrast_; }  // of the screen, 0 to 127, $40 normal (inferred)

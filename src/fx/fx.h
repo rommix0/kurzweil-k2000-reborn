@@ -28,7 +28,7 @@ public:
     std::array<uint8_t, 0x2000>& ram() { return ram_; }
     const std::array<uint8_t, 0x2000>& ram() const { return ram_; }
     void hear(uint8_t byte);           // from the OS's serial line; lost in the second after power on, before the firmware listens
-    void levels(int dry, int effect);  // the scanner's volumes, 0 to 127, half a dB a step
+    void levels(int dry, int effect);  // the scanner's volumes, 0 to 127: half a dB a step down to 63, one dB below, 0 is off
     void sample(const double pairA[2], double out[2]);  // one 48 kHz sample, 1.0 = one voice at full scale
     const uint16_t* effect() const { return dsp_.bank(1); }  // the 240 words of the loaded effect
 
