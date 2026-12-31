@@ -65,7 +65,7 @@ target_compile_definitions(k2emu PRIVATE _CRT_SECURE_NO_WARNINGS)
 
 add_subdirectory(tests)
 
-option(K2_BUILD_APP "The standalone app and the VST3 (needs JUCE, see README.md)" OFF)
+option(K2_BUILD_APP "The standalone app and the plugins (needs JUCE, see README.md)" OFF)
 if(K2_BUILD_APP)
   add_subdirectory(app)
 endif()

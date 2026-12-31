@@ -1,4 +1,4 @@
-# K2000 Reborn: the standalone app and the VST3. JUCE is not in the repository: configure with
+# K2000 Reborn: the standalone app, the VST3 and, on macOS, the Audio Unit. JUCE is not in the repository: configure with
 # -DFETCHCONTENT_SOURCE_DIR_JUCE=<a JUCE 8.0.16-security folder>, else it is downloaded into the build folder.
 enable_language(C)
 include(FetchContent)
@@ -15,7 +15,7 @@ juce_add_plugin(K2000Reborn
   COMPANY_COPYRIGHT "Copyright (C) 2026 Anthony C. Bartman. Licensed under AGPL-3.0."
   PLUGIN_MANUFACTURER_CODE K2re
   PLUGIN_CODE K2rb
-  FORMATS Standalone VST3
+  FORMATS Standalone VST3 AU  # JUCE leaves out the AU where there is none
   IS_SYNTH TRUE
   NEEDS_MIDI_INPUT TRUE
   NEEDS_MIDI_OUTPUT TRUE
@@ -39,8 +39,8 @@ if(WIN32 AND EXISTS "${K2_ASIO_SDK_DIR}/common/asio.h")
   target_include_directories(K2000Reborn PRIVATE "${K2_ASIO_SDK_DIR}/common")
 endif()
 
-# Checks without a window; the last one loads the built VST3 through JUCE's plugin host.
-juce_add_console_app(k2_app_tests PRODUCT_NAME "k2_app_tests" VERSION 1.2.1)
+# Checks without a window; app_vst3_loads loads the built VST3 through JUCE's plugin host, app_au_loads the installed Audio Unit.
+juce_add_console_app(k2_app_tests PRODUCT_NAME "k2_app_tests" VERSION 1.2.1 PLUGINHOST_AU TRUE)
 target_sources(k2_app_tests PRIVATE tests/app_tests.cpp ${K2_APP_SOURCES})
 target_include_directories(k2_app_tests PRIVATE source ../tests)
 target_compile_definitions(k2_app_tests PRIVATE ${K2_APP_DEFS} JUCE_PLUGINHOST_VST3=1 JucePlugin_Name="K2000 Reborn"

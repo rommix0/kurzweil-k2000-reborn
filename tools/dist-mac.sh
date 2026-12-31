@@ -13,7 +13,7 @@ archs=arm64
 [ "$(uname -m)" = arm64 ] || archs="arm64;x86_64"
 cmake -S . -B "$build" -DCMAKE_BUILD_TYPE=Release -DK2_BUILD_APP=ON "-DCMAKE_OSX_ARCHITECTURES=$archs" \
     ${1:+"-DFETCHCONTENT_SOURCE_DIR_JUCE=$1"}
-cmake --build "$build" --parallel "$(sysctl -n hw.ncpu)" --target K2000Reborn_Standalone K2000Reborn_VST3
+cmake --build "$build" --parallel "$(sysctl -n hw.ncpu)" --target K2000Reborn_Standalone K2000Reborn_VST3 K2000Reborn_AU
 
 built=$build/app/K2000Reborn_artefacts/Release
 name="K2000 Reborn-$version-macos"
@@ -22,7 +22,8 @@ rm -rf "$out" "$out.zip"
 mkdir -p "$out/docs"
 ditto "$built/Standalone/K2000 Reborn.app" "$out/K2000 Reborn.app"
 ditto "$built/VST3/K2000 Reborn.vst3" "$out/K2000 Reborn.vst3"
-for bundle in "$out/K2000 Reborn.app" "$out/K2000 Reborn.vst3"; do
+ditto "$built/AU/K2000 Reborn.component" "$out/K2000 Reborn.component"
+for bundle in "$out/K2000 Reborn.app" "$out/K2000 Reborn.vst3" "$out/K2000 Reborn.component"; do
     program="$bundle/Contents/MacOS/K2000 Reborn"
     [ "$archs" = arm64 ] || lipo "$program" -thin arm64 -output "$program"
     [ "$(lipo -archs "$program")" = arm64 ]

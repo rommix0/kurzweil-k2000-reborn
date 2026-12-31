@@ -21,6 +21,13 @@ jobs:
           build-app/k2_tests
           build-app/k2_rt_tests
           "$(find build-app -name k2_app_tests -type f -perm +111 | head -1)" app_
+      - name: Apple's check of the Audio Unit
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          ditto "build-app/app/K2000Reborn_artefacts/Release/AU/K2000 Reborn.component" ~/Library/Audio/Plug-Ins/Components/"K2000 Reborn.component"
+          killall -9 AudioComponentRegistrar || true  # it looks into the folder again
+          for i in $(seq 30); do auval -a 2>/dev/null | grep -q "K2rb K2re" && break; sleep 5; done  # it can take a minute
+          auval -v aumu K2rb K2re
       - uses: actions/upload-artifact@v4
         with:
           name: K2000-Reborn-macos

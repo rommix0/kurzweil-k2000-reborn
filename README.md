@@ -31,6 +31,8 @@ editing are those of the real machine.
    - **Standalone app**: start `K2000 Reborn` from the unpacked folder.
    - **VST3**: copy the folder `K2000 Reborn.vst3` to `C:\Program Files\Common Files\VST3` (needs an administrator) or, on
      Linux, to `~/.vst3`. Then let your DAW scan for plugins.
+   - **Audio Unit**, on macOS, for DAWs without VST3 such as Logic Pro: copy `K2000 Reborn.component` to
+     `~/Library/Audio/Plug-Ins/Components`, then start your DAW again.
 2. Put your ROM files in one folder. Their names don't matter.
 3. Press **Settings**, then **Choose the ROM folder**. A message names what is missing. The very first start sets up the
    memory and takes some seconds.

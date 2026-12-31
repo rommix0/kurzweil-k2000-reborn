@@ -10,6 +10,10 @@ Three corrections of the sample chip, from the fork by leonardolopezchavira (iss
 - The filter between the words of a sample follows the response that the fork's author measured on a K2000. The very highest
   treble is a little softer; most programs change by less than half a dB below 16 kHz.
 
+From the same fork:
+
+- On macOS there is also an Audio Unit, for DAWs that do not load a VST3, such as Logic Pro and GarageBand.
+
 ## 1.2.1
 
 - Setup ROM v1.2TS (the original K2000 base bank, programs 1–199 including 127 `Touch Down`) is used at the very first start

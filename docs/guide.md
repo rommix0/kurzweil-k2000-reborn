@@ -65,11 +65,16 @@ Press **Settings**, then **Choose the ROM folder**. A message names what is miss
 memory and takes some seconds.
 
 The VST3: copy the folder `K2000 Reborn.vst3` to `C:\Program Files\Common Files\VST3` (Linux: `~/.vst3`, macOS:
-`~/Library/Audio/Plug-Ins/VST3`) and let your DAW scan for plugins. In the standalone app, choose your sound card and MIDI inputs with the **Options** button at the top.
+`~/Library/Audio/Plug-Ins/VST3`) and let your DAW scan for plugins.
+
+The Audio Unit, only on macOS, for DAWs without VST3 such as Logic Pro and GarageBand: copy `K2000 Reborn.component` to
+`~/Library/Audio/Plug-Ins/Components` and start your DAW again. It is in the list of instruments under Anthony C. Bartman.
+
+In the standalone app, choose your sound card and MIDI inputs with the **Options** button at the top.
 
 On macOS a downloaded copy is blocked at first, because it is not signed with an Apple developer ID. To allow it, open
 Terminal, type `xattr -dr com.apple.quarantine ` with a space at the end, drag the unpacked folder onto the Terminal window
-and press Return. Do this before you copy the VST3. If macOS asks whether K2000 Reborn may read a folder, such as Documents,
+and press Return. Do this before you copy the VST3 or the Audio Unit. If macOS asks whether K2000 Reborn may read a folder, such as Documents,
 allow it: your ROM files or disks are there.
 
 ## 3. The panel
