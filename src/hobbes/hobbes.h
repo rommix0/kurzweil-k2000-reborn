@@ -34,6 +34,7 @@ private:
         int32_t from, to, code;  // coefficient codes
         int step;
         int64_t state;
+        bool muted;  // its output word is new, its configuration and value are not yet
     };
     static int32_t glide(int32_t from, int32_t to, int step);
     bool connected(int n) const { return words_[1][n * 16 + 3] | words_[1][n * 16 + 11]; }

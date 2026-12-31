@@ -2,8 +2,8 @@
 
 ## Unreleased
 
-- Random pops at the start of notes are gone. They came when a note took over a voice that still held another sound, in busy
-  parts or with long releases: 163 `Orch Hit`, for example.
+- Random pops at the start of notes are gone. They came when a note took over a voice that had played another sound: 163
+  `Orch Hit`, for example, or v3.87C's 59 `Vectoring` after other programs.
 - Held buttons repeat, as on the K2000: the arrows, Chan/Bank, plus and minus start after about .4 s and go on about nine times
   a second.
 - The Master page's OutA->Mix, OutB->Mix (Stereo or Mono) and OutA->FX (L+R or L Only) work. Before, they changed nothing.

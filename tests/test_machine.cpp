@@ -342,7 +342,7 @@ TEST(machine_power_on_clears) {
     };
     CHECK(loud() == 0);
     const uint32_t words[][2] = {  // four gains of 1 and a looping sample
-        {0x600004, 2}, {0x600014, 0}, {0x680004, 0x80}, {0x680006, 0}, {0x680014, 2}, {0x680016, 0x48}, {0x5F0012, 0x8000},
+        {0x600004, 2}, {0x600014, 0}, {0x680004, 0x80}, {0x680016, 0x48}, {0x680014, 2}, {0x680012, 0}, {0x5F0012, 0x8000},
         {0x5F0006, 0xF000}, {0x5F0002, 0x1000}, {0x5F000A, 0x1000}, {0x5F0016, 1}};
     for (const auto& w : words) m->write16(w[0], uint16_t(w[1]));
     CHECK(loud() > 0);

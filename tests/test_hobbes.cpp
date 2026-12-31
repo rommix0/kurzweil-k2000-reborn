@@ -173,6 +173,29 @@ TEST(hobbes_reused_voice_starts_silent) {
     }
 }
 
+// The same for the output: the OS writes a row's output word first, then its configuration and its value. Some routines
+// sound without any input, so what the row did for the old note must not be heard through the new note's output.
+TEST(hobbes_output_waits_for_its_row) {
+    k2::Roms roms;
+    if (!haveRoms(roms)) return;
+    auto c = std::make_unique<Chips>(roms);
+    const int rows[4][3] = {{0x4CCA, 0xCD8F, 0}, {0x2C48, 0xD75A, 0}, {0x0CC8, 0x4000, 0}, {0x6C4A, 0x4000, 0x58}};  // 161, ended
+    for (int r = 0; r < 4; ++r) c->row(2, r, rows[r][0], rows[r][1], rows[r][2]);
+    const auto loud = [&] {
+        c->run(2, 0);
+        int64_t top = 0;
+        for (int64_t v : c->out) top = std::max(top, std::abs(v));
+        return top;
+    };
+    CHECK(loud() < 256);  // the closed gain is 2^-24, not 0
+    c->h.write(1, 0x46, 0x47);
+    CHECK(loud() < 256);
+    c->h.write(1, 0x44, 0x0CC8);
+    CHECK(loud() < 256);
+    c->h.write(1, 0x42, 0x4000);
+    CHECK(loud() > kIn);  // complete: now it is meant to be heard
+}
+
 TEST(hobbes_matches_run_voice) {
     static const int kSets[4][4] = {{0x09, 0x0A, 0x11, 0x12}, {0, 0, 0, 0}, {0x02, 0x10, 0x0B, 0x07}, {0x13, 0x0B, 0x06, 0x08}};
     static const int kCodes[4] = {0xF400, 0xF800, 0xFC00, 0};

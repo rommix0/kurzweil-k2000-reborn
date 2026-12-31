@@ -10,7 +10,7 @@ void Hobbes::reset() {
         for (auto& routine : chip)
             for (Step& s : routine) s = decodeStep(0);
     for (auto& chip : rows_)
-        for (Row& r : chip) r = {0, 0, 0, kRamp, 0};
+        for (Row& r : chip) r = {0, 0, 0, kRamp, 0, false};
     for (bool& s : stale_) s = true;
     for (int& i : idle_) i = 0;
 }
@@ -28,11 +28,14 @@ void Hobbes::write(int chip, uint32_t offset, uint16_t v) {
         idle_[offset >> 5] = 0;
         if (changed && (offset & 15) >= 4 && (offset & 15) < 8) stale_[offset >> 5] = true;
         switch (offset & 15) {
-            case 0: r = {r.code, unwrapCode(v), r.code, 0, r.state}; break;
-            case 2: r.from = r.to = r.code = unwrapCode(v); r.step = kRamp; break;
+            case 0: r = {r.code, unwrapCode(v), r.code, 0, r.state, r.muted}; break;
+            case 2: r.from = r.to = r.code = unwrapCode(v); r.step = kRamp; r.muted = false; break;
             // Inferred: oscillators start at phase 0 with the note. Of both rows of a pair, which share their states: a sample
             // that falls between the OS's writes to the two would bring the old note back, as a pop up to full scale.
             case 4: r.state = rows_[chip][offset >> 4 ^ 1].state = 0; break;
+            // Inferred too. The OS writes +6, +4 and +2, always all three; a sample in between would send what the row did for
+            // the old note to the new output, and some routines sound without any input.
+            case 6: r.muted = true; break;
         }
     }
 }
@@ -100,7 +103,7 @@ void Hobbes::voice(int n, int64_t in, int64_t out[8]) {
     }
     for (int k = 0; k < 2; ++k) {
         const int w = words_[1][n * 16 + 3 + 8 * k];
-        if (!w || !valid[k]) continue;
+        if (!w || !valid[k] || rows[2 + k]->muted) continue;
         const int less = w & 7, gain = w >> 4 & 7, pair = w >> 6 & 6;
         out[pair] += y[k] * 16 >> (gain + (w & 8 ? 0 : less));
         out[pair + 1] += y[k] * 16 >> (gain + (w & 8 ? less : 0));
