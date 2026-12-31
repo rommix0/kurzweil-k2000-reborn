@@ -9,6 +9,8 @@
 - The Master page's OutA->Mix, OutB->Mix (Stereo or Mono) and OutA->FX (L+R or L Only) work. Before, they changed nothing.
 - Setup ROMs v3.0 (base programs and Contemporary 800–899) and v4.0 (those and Orchestral 900–999) are recognized, each with a
   button in Settings and a memory of its own.
+- Settings says when programs above 199 are silent or incomplete because RM-1 Orchestral or RM-2 Contemporary is not in the ROM
+  folder.
 - Wet/dry levels follow the scanner processor's own program: below about 29 % wet the effect is quieter than before, and above
   71 % the dry sound is. With OS v1.0C this changes 12 `Rockin' Lead`,
   25 `Alien Factory`, 66 `Soon`, 122 `Star Voisses` and 183 `Warm Bell`; with v3.87C and setup ROM v1.2TS 146 `Walking Bass`

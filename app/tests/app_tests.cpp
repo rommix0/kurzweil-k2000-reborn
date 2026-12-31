@@ -1430,6 +1430,48 @@ TEST(app_setup_roms) {
     CHECK(p.addForOther() == "To use OS v3.87C with setup ROM v6.0 as well, add su6_lo.");
 }
 
+// Setup ROM v1.0 lists the Orchestral programs; Settings says so while their samples are missing.
+TEST(app_missing_expansion) {
+    if (noRoms()) return;
+    Folder f;
+    const auto dir = f.dir.getChildFile("roms"), rm1 = f.dir.getChildFile("rm1");
+    bothRoms().copyDirectoryTo(dir);
+    rm1.createDirectory();
+    int setup = 0, chips = 0;
+    for (const auto& r : juce::File(K2_ROM_DIR).findChildFiles(juce::File::findFiles, false)) {
+        const auto n = romIn(r);
+        if (n.startsWith("su1")) setup += r.copyFileTo(dir.getChildFile(n + ".bin"));
+        if (n.startsWith("rm1")) chips += r.copyFileTo(rm1.getChildFile(n + ".bin"));
+    }
+    if (setup != 2 || chips != 4) return std::puts("  skip: not setup ROM v1.0 and RM-1"), void();
+    useRoms(f, dir);
+    const juce::String lacks = "Some programs above 199 are silent or incomplete without RM-1 Orchestral (rm1_1 to rm1_4 in the guide).";
+    const auto loudest = [](K2Processor& p) {  // 909 is all Orchestral
+        using M = juce::MidiMessage;
+        play(p, 100, {{0, M::controllerEvent(1, 0, 9)}, {0, M::controllerEvent(1, 32, 9)}, {0, M::programChange(1, 9)}});
+        float peak = 0;
+        for (float x : play(p, 100, {{0, M::noteOn(1, 60, juce::uint8(120))}})) peak = std::max(peak, std::abs(x));
+        play(p, 100, {{0, M::noteOff(1, 60)}});
+        return peak;
+    };
+    K2Processor p(true);
+    p.prepareToPlay(48000, 480);
+    CHECK(p.os() == kNew && p.missingSamples().isEmpty());  // v1.2TS has no such programs
+    for (const char* os : {"1.0C", "3.87C-1.0"}) {
+        p.setOs(os);
+        CHECK(waitUntil([&] { return p.os() == os; }, 300000) && p.message().isEmpty());
+        CHECK(p.missingSamples() == lacks);
+        CHECK(loudest(p) < .001f);
+    }
+    CHECK(rm1.copyDirectoryTo(dir));
+    for (const char* os : {"3.87C-1.0", "1.0C"}) {
+        p.setOs(os);
+        p.restartMachine();
+        CHECK(p.os() == os && p.missingSamples().isEmpty());
+        CHECK(loudest(p) > .01f);
+    }
+}
+
 // Version 1.1.0 had one memory for v3.87C, whatever the setup ROM.
 TEST(app_memory_of_1_1_0) {
     if (noRoms()) return;

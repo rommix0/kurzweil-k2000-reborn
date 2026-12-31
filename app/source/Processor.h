@@ -39,6 +39,7 @@ public:
     juce::String os();                       // of the machine now running; empty: none
     bool hasOs(const juce::String& os);      // its ROM files were there at the last look
     juce::String addForOther();              // the files that would bring the other OS version, or complete a setup ROM; empty: none, or no version is there
+    juce::String missingSamples();           // which sample expansions the running setup ROM's programs lack; empty: none
     void setOs(const juce::String& os);      // power off, and on with the other one; each has its own memory
     void restartMachine();  // power off and on; the memory and the samples stay
     void eraseMemory();     // back to factory memory, without samples
@@ -122,6 +123,7 @@ private:
     juce::String wantedOs_, os_;                // the choice, or empty; what the engine runs
     juce::StringArray there_;                   // the versions with all their ROMs
     juce::String addForOther_;
+    int missingExpansions_ = 0;                 // of the machine now running, as in rom_id.h
     std::map<juce::String, Bytes> factory_;     // made in this session
     juce::String packed_;                       // the samples as the project gets them, packed when
     uint32_t packedAt_ = 0;                     // sampleWrites() was this; in the standalone, of its file

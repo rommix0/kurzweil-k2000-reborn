@@ -100,6 +100,14 @@ bool romNeeded(const std::string& name, const std::string& os) {
     return romSlot(roms, name, os) && !(os == "1.0C" && (name == "su_hi" || name == "su_lo"));
 }
 
+int missingExpansions(const Roms& roms, const std::string& os) {
+    const char* known = romName(roms.setupHi);
+    const std::string setup = known ? known : "";
+    int needs = setup == "su1_hi" ? 1 : setup == "su3_hi" ? 2 : 0;
+    if (roms.setupHi.size() == 0x80000 && os != "1.0C") needs = 3;  // v1.0C doesn't find the added programs of the 512 KB ones
+    return needs & ~((roms.rm1[0].empty() ? 0 : 1) | (roms.rm2[0].empty() ? 0 : 2));
+}
+
 void emptySockets(Roms& roms) {
     if (roms.setupHi.empty() || roms.setupLo.empty())
         for (auto* r : {&roms.setupHi, &roms.setupLo}) r->assign(0x20000, 0xFF);

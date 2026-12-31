@@ -27,6 +27,8 @@ size_t setupPair(const std::map<size_t, std::vector<uint8_t>>& hi, const std::ma
 std::vector<uint8_t>* romSlot(Roms& roms, const std::string& name, const std::string& os = "1.0C");
 // v1.0C has its programs in the engine ROMs; its K2000s left the setup ROMs' sockets empty.
 bool romNeeded(const std::string& name, const std::string& os);
+// Which sample expansions the setup ROM lists programs for and that are not there: bit 0 RM-1 Orchestral, bit 1 RM-2 Contemporary.
+int missingExpansions(const Roms& roms, const std::string& os);
 void emptySockets(Roms& roms);  // unless both setup ROMs are there
 
 }  // namespace k2::app

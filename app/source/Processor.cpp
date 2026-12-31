@@ -355,6 +355,15 @@ bool K2Processor::hasOs(const juce::String& os) {
     return there_.contains(os);
 }
 
+juce::String K2Processor::missingSamples() {
+    const std::lock_guard<std::recursive_mutex> lock(stateLock_);
+    if (!engine_ || !missingExpansions_) return {};
+    juce::StringArray what;
+    if (missingExpansions_ & 1) what.add("RM-1 Orchestral (rm1_1 to rm1_4 in the guide)");
+    if (missingExpansions_ & 2) what.add("RM-2 Contemporary (rm2_1 to rm2_4 in the guide)");
+    return "Some programs above 199 are silent or incomplete without " + what.joinIntoString(" and ") + ".";
+}
+
 juce::String K2Processor::addForOther() {
     const std::lock_guard<std::recursive_mutex> lock(stateLock_);
     return addForOther_;
@@ -501,6 +510,7 @@ void K2Processor::start(Memory memory) {
     if (wantedOs_.isEmpty()) wantedOs_ = os;
     message_ = {};
     os_ = os;
+    missingExpansions_ = k2::app::missingExpansions(roms, os.toStdString());
     fresh->prepare(rate_);
     drives_.attach(fresh->machine());
     const juce::ScopedLock engine(engineLock_), callback(getCallbackLock());

@@ -126,7 +126,11 @@ void SettingsPage::paint(juce::Graphics& g) {
     look_.letters->draw(g, "Settings", 80, 74, 28, false);
     line(folder == juce::File() ? "None chosen yet. The files of one OS version are enough, v3.87C or v1.0C; their names don't matter." : folder.getFullPathName(), 80, 142, 15, 0xfff2eddc);
     if (error_.isNotEmpty()) line(error_, 80, 170, 15, 0xffffc060);
-    else line(processor_.addForOther(), 80, 170, 15, 0xfff2eddc);
+    else {
+        const auto silent = processor_.missingSamples();
+        if (silent.isNotEmpty()) line(silent, 80, 164, 15, 0xffffc060);
+        line(processor_.addForOther(), 80, silent.isEmpty() ? 170 : 184, 15, 0xfff2eddc);
+    }
     line("OS v3.87C, setup ROM", 80, 219, 15, 0xfff2eddc);
     line("Each has its own memory.", 415, 257, 15, 0xfff2eddc);
     line("Power off and on. The memory stays.", 320, 297, 15, 0xfff2eddc);
