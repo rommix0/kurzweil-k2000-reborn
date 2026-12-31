@@ -19,6 +19,8 @@ example when it says what is missing. The last column is a name such dumps often
 | `su_hi`, `su_lo` | Setup ROM K2000 + ROM, in place of v1.2TS (see below) | 512 KB each | `K2000+ROM HI.BIN`, `K2000+ROM LO.BIN` |
 | `su6_hi`, `su6_lo` | Setup ROM v6.0 | 256 KB each | `K2VPhi,v,6,0.BIN`, `K2VPlo,v,6,0.BIN` |
 | `su1_hi`, `su1_lo` | Setup ROM v1.0 | 256 KB each | `ROM 1 - SETUP HI - 241A V1.0.bin`, `ROM 1 - SETUP LO - 6989 V1.0.bin` |
+| `su3_hi`, `su3_lo` | Setup ROM v3.0 | 256 KB each | `K2000_Setup_V3.00_Contemporary_HI_U5_27C2001_9A83.bin`, `K2000_Setup_V3.00_Contemporary_LO_U2_27C2001_820C.bin` |
+| `su4_hi`, `su4_lo` | Setup ROM v4.0 | 512 KB each | `K2000_Setup_V4.00_BothROMs_HI_U5_27C4001_6BBA.bin`, `K2000_Setup_V4.00_BothROMs_LO_U2_27C4001_F5DB.bin` |
 | `suvx_hi`, `suvx_lo` | Setup ROM K2VX v5.00 | 512 KB each | `K2VX SETUP HI V 5.00 676D.BIN`, `K2VX SETUP LO V 5.00 5E13.BIN` |
 | `eng_hi` | Engine ROM, OS v1.0C, high half | 512 KB | `V1.0_HI.BIN` |
 | `eng_lo` | Engine ROM, OS v1.0C, low half | 512 KB | `V1.0_LO.BIN` |
@@ -43,9 +45,11 @@ The expansion chips hold sample data only. The programs and setups that use them
 - **K2000 + ROM** (512 KB each): v1.2TS unchanged, plus the programs and setups 600–999 of K2VX v5.00. No such chip was ever made; you build the two files from your own dumps of v1.2TS and K2VX v5.00, with Python: `python tools/build_k2000_plus_rom.py SU_HI SU_LO K2VX_HI K2VX_LO OUTFOLDER`, from the source code of K2000 Reborn. Then put them into the ROM folder. It takes the place of v1.2TS, with the same button and the same memory; with both in the folder, K2000 + ROM is used.
 - **v6.0** (256 KB each): 199 other base programs, from Acoustic Piano on.
 - **v1.0** (256 KB each): the base 199 programs plus the Orchestral 900–999 that use RM-1. Program 800 reads `Not Found`.
+- **v3.0** (256 KB each): the base 199 programs plus the Contemporary 800–899 that use RM-2.
+- **v4.0** (512 KB each): the base 199 programs plus Contemporary 800–899 (needs RM-2) and Orchestral 900–999 (needs RM-1).
 - **K2VX v5.00** (512 KB each): the base programs plus 600–799, Contemporary 800–899 (needs RM-2) and Orchestral 900–999 (needs RM-1).
 
-With more than one complete pair in the folder, **Settings** has a button for each (**K2000 + ROM** is v1.2TS, with or without the added programs, **VP + ROM** is K2VX v5.00); see [OS versions](#4-os-versions). The Setup versions do not share memories: switching Setup mounts that Setup's own memory and factory memory, so switching does not mix presets or samples. At the very first start v1.2TS is used when it is present (the original K2000 base bank, programs 1–199); if it is not there, K2VX v5.00 is used, then v1.0, then v6.0. Other Setup ROM versions are not recognized yet. Programs 800–899 play from sample slot 5 (bank 7), programs 900–999 from sample slot 4 (bank 6).
+With more than one complete pair in the folder, **Settings** has a button for each (**K2000 + ROM** is v1.2TS, with or without the added programs, **VP + ROM** is K2VX v5.00); see [OS versions](#4-os-versions). The Setup versions do not share memories: switching Setup mounts that Setup's own memory and factory memory, so switching does not mix presets or samples. At the very first start v1.2TS is used when it is present (the original K2000 base bank, programs 1–199); if it is not there, K2VX v5.00 is used, then v1.0, v6.0, v4.0 and v3.0. Other Setup ROM versions are not recognized yet. Programs 800–899 play from sample slot 5 (bank 7), programs 900–999 from sample slot 4 (bank 6).
 
 One OS version is enough; with both you can switch:
 
@@ -106,9 +110,9 @@ One version is enough: K2000 Reborn runs the one whose ROMs are in the folder. W
 Settings switches between them; if one is missing, Settings names the files it needs. Each has its own memory with its own
 programs, and both are kept. A DAW project opens with the version it was saved with.
 
-v3.87C has a button for each of its setup ROMs: **K2000 + ROM** (v1.2TS), **v6.0**, **v1.0** and **VP + ROM** (K2VX v5.00).
+v3.87C has a button for each of its setup ROMs: **K2000 + ROM** (v1.2TS), **v1.0**, **v3.0**, **v4.0**, **v6.0** and **VP + ROM** (K2VX v5.00).
 They count as versions of their own here, each with its own memory. At the very first start v1.2TS is used when it is in the folder (the original K2000
-base bank, programs 1–199 including 127 `Touch Down`); if it is not there, K2VX v5.00 is used, then v1.0, then v6.0. The
+base bank, programs 1–199 including 127 `Touch Down`); if it is not there, K2VX v5.00 is used, then v1.0, v6.0, v4.0 and v3.0. The
 standalone app then stays with the setup ROM whose memory you have, until you choose another. K2000 Reborn 1.1.0 and older had
 one memory for v3.87C; it goes to the setup ROM those versions used: K2VX v5.00 if it is in the folder, else v1.0, else v1.2TS. In the
 standalone app the old files stay as they were.

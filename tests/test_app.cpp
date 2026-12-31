@@ -484,8 +484,8 @@ TEST(rom_id_387) {
         const char* what = k2::app::romName(*k2::app::romSlot(roms, name, "3.87C"));
         CHECK(what && std::string(what) == name);
     }
-    for (const auto& [os, setup] : {std::pair<std::string, std::string>{"3.87C-1.2TS", "su"}, {"3.87C-6.0", "su6"}, {"3.87C-1.0", "su1"}, {"3.87C-VX", "suvx"}})
-        for (const std::string other : {"su", "su6", "su1", "suvx"})
+    for (const auto& [os, setup] : {std::pair<std::string, std::string>{"3.87C-1.2TS", "su"}, {"3.87C-6.0", "su6"}, {"3.87C-1.0", "su1"}, {"3.87C-3.0", "su3"}, {"3.87C-4.0", "su4"}, {"3.87C-VX", "suvx"}})
+        for (const std::string other : {"su", "su6", "su1", "su3", "su4", "suvx"})
             CHECK(k2::app::romNeeded(other + "_hi", os) == (other == setup) && k2::app::romNeeded("eng387_hi", os) && !k2::app::romNeeded(other + "_lo", "1.0C"));
     CHECK(!k2::app::romSlot(roms, "eng_hi", "3.87C") && !k2::app::romSlot(roms, "eng387_hi"));
 }

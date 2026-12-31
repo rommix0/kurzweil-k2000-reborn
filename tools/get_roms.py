@@ -67,6 +67,12 @@ if (src / "Kurzweil K2VX Setup V5.zip").is_file():  # the setup ROM for both exp
 if (src / "Kurzweil k2000 OS V3.01J.zip").is_file():  # the setup ROM for RM-1
     files["su1_hi"], files["su1_lo"] = unzip("Kurzweil k2000 OS V3.01J.zip", "KURZWEIL/ROM 1 - SETUP HI - 241A V1.0.bin", "KURZWEIL/ROM 1 - SETUP LO - 6989 V1.0.bin")
 
+for version, md5 in (("3", "8618961384f9782784aa7701fb250381"), ("4", "91c4447e5a0c5618590d63ab3812869a")):  # for RM-2, and for both
+    if list(src.glob(f"k2000/K2000_Setup_V{version}.00_*")):
+        hi, lo = (one(f"k2000/K2000_Setup_V{version}.00_*_{half}_*") for half in ("HI", "LO"))
+        check(f"setup ROM v{version}.0", interleave(hi, lo), md5)
+        files[f"su{version}_hi"], files[f"su{version}_lo"] = hi, lo
+
 # Optional 2003 RM-1/RM-2 expansion chips. They are 16-bit word-mode ROMs;
 # keep each chip's byte order intact. A partially present module is an error.
 expansions = {

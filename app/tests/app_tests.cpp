@@ -31,7 +31,7 @@ const juce::File& bothRoms() {
         Copy() {
             dir.createDirectory();
             for (const auto& r : juce::File(K2_ROM_DIR).findChildFiles(juce::File::findFiles, false))
-                if (const auto n = romIn(r); !n.startsWith("su1") && !n.startsWith("su6") && !n.startsWith("suvx") && !n.startsWith("rm"))
+                if (const auto n = romIn(r); !n.startsWith("su1") && !n.startsWith("su3") && !n.startsWith("su4") && !n.startsWith("su6") && !n.startsWith("suvx") && !n.startsWith("rm"))
                     r.copyFileTo(dir.getChildFile(r.getFileName()));  // by content: they can have any name
         }
         ~Copy() { dir.deleteRecursively(); }
@@ -1379,7 +1379,7 @@ TEST(app_one_version) {
 // Every setup ROM is a choice with a memory of its own. A dump read as a larger chip works too.
 TEST(app_setup_roms) {
     const juce::File roms(K2_ROM_DIR);
-    for (const char* name : {"eng387_hi", "su_hi", "su6_hi", "su6_lo", "su1_hi", "su1_lo", "suvx_hi", "suvx_lo", "rm1_1", "rm2_1"})
+    for (const char* name : {"eng387_hi", "su_hi", "su6_hi", "su6_lo", "su1_hi", "su1_lo", "su3_hi", "su3_lo", "su4_hi", "su4_lo", "suvx_hi", "suvx_lo", "rm1_1", "rm2_1"})
         if (!roms.getChildFile(juce::String(name) + ".bin").existsAsFile()) return std::puts("  skip: not all setup ROMs"), void();
     Folder f;
     const auto dir = f.dir.getChildFile("all");
@@ -1392,7 +1392,7 @@ TEST(app_setup_roms) {
     useRoms(f, dir);
     const auto choose = [](K2Processor& p, int n) { play(p, 150, {{0, juce::MidiMessage::programChange(1, n)}}); };
     const auto number = [](K2Processor& p) { return std::atoi(chosen(p).c_str()); };
-    const std::pair<const char*, const char*> first[] = {{"3.87C-1.0", "3rd World Order"}, {"3.87C-VX", "Acoustic Piano"}, {"3.87C-6.0", "Acoustic Piano"}, {kNew, "3rd World Order"}};
+    const std::pair<const char*, const char*> first[] = {{"3.87C-1.0", "3rd World Order"}, {"3.87C-VX", "Acoustic Piano"}, {"3.87C-6.0", "Acoustic Piano"}, {"3.87C-3.0", "3rd World Order"}, {"3.87C-4.0", "3rd World Order"}, {kNew, "3rd World Order"}};
     for (bool standalone : {true, false}) {
         juce::MemoryBlock project;
         {
@@ -1412,7 +1412,11 @@ TEST(app_setup_roms) {
         K2Processor q(standalone);
         if (!standalone) load(q, project);
         q.prepareToPlay(48000, 480);
-        CHECK(q.os() == kNew && number(q) == 13);
+        CHECK(q.os() == kNew && number(q) == 15);
+        q.setOs("3.87C-4.0");
+        CHECK_EQ(number(q), 14);
+        q.setOs("3.87C-3.0");
+        CHECK_EQ(number(q), 13);
         q.setOs("3.87C-6.0");
         CHECK_EQ(number(q), 12);
         q.setOs("3.87C-VX");

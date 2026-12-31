@@ -11,10 +11,11 @@
 namespace k2::app {
 
 inline constexpr const char* kRomNames[] = {"eng_hi", "eng_lo", "eng387_hi", "eng387_lo", "su_hi", "su_lo", "su6_hi", "su6_lo",
-                                            "su1_hi", "su1_lo", "suvx_hi", "suvx_lo", "lcd_font", "pcm1h", "pcm1l",
+                                            "su1_hi", "su1_lo", "su3_hi", "su3_lo", "su4_hi", "su4_lo", "suvx_hi", "suvx_lo",
+                                            "lcd_font", "pcm1h", "pcm1l",
                                             "pcm2h", "pcm2l", "pcm3h", "pcm3l", "pcm4h", "pcm4l", "fx",
                                             "rm1_1", "rm1_2", "rm1_3", "rm1_4", "rm2_1", "rm2_2", "rm2_3", "rm2_4"};
-// By size and content; null: none of them. Setup ROMs: su v1.2TS, su6 v6.0, su1 v1.0, suvx K2VX v5.00.
+// By size and content; null: none of them. Setup ROMs: su v1.2TS, su1 v1.0, su3 v3.0, su4 v4.0, su6 v6.0, suvx K2VX v5.00.
 const char* romName(const std::vector<uint8_t>& file);
 // A dump read as a larger chip: takes away a first half that is empty or the same as the second. False when it is neither.
 bool halveDump(std::vector<uint8_t>& dump);
@@ -22,7 +23,7 @@ bool halveDump(std::vector<uint8_t>& dump);
 // has both halves; 0: none.
 size_t setupPair(const std::map<size_t, std::vector<uint8_t>>& hi, const std::map<size_t, std::vector<uint8_t>>& lo);
 // Where it goes in the set for that OS; null: not in that set. "1.0C", or v3.87C by its setup ROM: "3.87C-1.2TS" (or just "3.87C"),
-// "3.87C-6.0", "3.87C-1.0", "3.87C-VX".
+// "3.87C-1.0", "3.87C-3.0", "3.87C-4.0", "3.87C-6.0", "3.87C-VX".
 std::vector<uint8_t>* romSlot(Roms& roms, const std::string& name, const std::string& os = "1.0C");
 // v1.0C has its programs in the engine ROMs; its K2000s left the setup ROMs' sockets empty.
 bool romNeeded(const std::string& name, const std::string& os);

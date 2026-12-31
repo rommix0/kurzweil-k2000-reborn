@@ -67,8 +67,8 @@ juce::String osText(const juce::String& os) {
 }
 
 // Which setup ROM is used at the very first start: v1.2TS (the original base bank) first, then
-// K2VX v5.00, v1.0 and v6.0; OS v1.0C comes after all of them.
-constexpr const char* kSetupOrder[] = {"3.87C-1.2TS", "3.87C-VX", "3.87C-1.0", "3.87C-6.0"};
+// K2VX v5.00, v1.0, v6.0, v4.0 and v3.0; OS v1.0C comes after all of them.
+constexpr const char* kSetupOrder[] = {"3.87C-1.2TS", "3.87C-VX", "3.87C-1.0", "3.87C-6.0", "3.87C-4.0", "3.87C-3.0"};
 
 juce::String preferredOs(const juce::StringArray& available) {
     for (const char* os : kSetupOrder)
@@ -459,7 +459,7 @@ void K2Processor::start(Memory memory) {
     for (const auto& [name, data] : found)
         if (auto* slot = k2::app::romSlot(roms, name.toStdString(), os.toStdString())) *slot = data;
     if (os == "1.0C")  // needs none, but takes the first pair there is
-        for (const char* setup : {"suvx", "su1", "su", "su6"}) {
+        for (const char* setup : {"suvx", "su1", "su", "su6", "su4", "su3"}) {
             const auto hi = found.find(setup + juce::String("_hi")), lo = found.find(setup + juce::String("_lo"));
             if (hi == found.end() || lo == found.end()) continue;
             roms.setupHi = hi->second;

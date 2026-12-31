@@ -14,7 +14,8 @@ const char* romName(const std::vector<uint8_t>& file) {
         {"eng_lo", 0x80000, 0x4F9ECFA6E43C46C5u},
         {"eng387_hi", 0x80000, 0xFA1F1AB7CB24FAB8u},
         {"eng387_lo", 0x80000, 0xD637CD2A662A62D3u},
-        // Setup ROMs: v1.2TS (base programs), v1.0 (Orchestral), v6.0 (other base programs), K2VX v5.00 (Contemporary and Orchestral)
+        // Setup ROMs: v1.2TS (base programs), v1.0 (Orchestral), v3.0 (Contemporary), v4.0 (both), v6.0 (other base programs),
+        // K2VX v5.00 (both and its own)
         {"su_hi", 0x20000, 0x36B8C74E720C1D6Eu},
         {"su_lo", 0x20000, 0x86087D19DC1C99B5u},
         // "K2000 + ROM": v1.2TS plus the 600-999 of K2VX v5.00 (tools/build_k2000_plus_rom.py)
@@ -22,6 +23,10 @@ const char* romName(const std::vector<uint8_t>& file) {
         {"su_lo", 0x80000, 0xD36765479576CDB4u},
         {"su1_hi", 0x40000, 0x617C53099D03C771u},
         {"su1_lo", 0x40000, 0x864B9FE8C0C72D38u},
+        {"su3_hi", 0x40000, 0xBA5A6C072E9A1F8Au},
+        {"su3_lo", 0x40000, 0x97CAB1D4A7E76BBBu},
+        {"su4_hi", 0x80000, 0x34E00E5CEC8C5F5Du},
+        {"su4_lo", 0x80000, 0x153BFC86611729AEu},
         {"su6_hi", 0x40000, 0x53D1159EE3F2C3F4u},
         {"su6_lo", 0x40000, 0xBF5907DBB11376A8u},
         {"suvx_hi", 0x80000, 0x4D2419E8DC96E93Eu},
@@ -73,7 +78,7 @@ size_t setupPair(const std::map<size_t, std::vector<uint8_t>>& hi, const std::ma
 
 std::vector<uint8_t>* romSlot(Roms& roms, const std::string& name, const std::string& os) {
     const std::string eng = os == "1.0C" ? "eng" : "eng387";
-    const std::string setup = os == "3.87C-VX" ? "suvx" : os == "3.87C-1.0" ? "su1" : os == "3.87C-6.0" ? "su6" : "su";
+    const std::string setup = os == "3.87C-VX" ? "suvx" : os == "3.87C-1.0" ? "su1" : os == "3.87C-3.0" ? "su3" : os == "3.87C-4.0" ? "su4" : os == "3.87C-6.0" ? "su6" : "su";
     if (name == eng + "_hi") return &roms.engHi;
     if (name == eng + "_lo") return &roms.engLo;
     if (name == setup + "_hi") return &roms.setupHi;

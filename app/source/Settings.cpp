@@ -23,7 +23,7 @@ SettingsPage::SettingsPage(K2Processor& p) : processor_(p) {
     close_.onClick = [this] { setVisible(false); };
     for (size_t i = 0; i < os_.size(); ++i) {
         addAndMakeVisible(os_[i]);
-        os_[i].setButtonText(std::array{"VP + ROM", "v1.0", "K2000 + ROM", "v6.0", "OS v1.0C"}[i]);
+        os_[i].setButtonText(std::array{"VP + ROM", "v1.0", "K2000 + ROM", "v6.0", "v4.0", "v3.0", "OS v1.0C"}[i]);
         os_[i].setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xff3f74b5));
         os_[i].onClick = [this, i] {
             processor_.setOs(kOsVersions[i]);
@@ -105,12 +105,12 @@ void SettingsPage::chooseFolder() {
 
 void SettingsPage::resized() {
     folder_.setBounds(80, 100, 220, 32);
-    for (size_t i = 0; i < os_.size(); ++i) os_[i].setBounds(std::array{453, 387, 218, 321, 554}[i], 210, std::array{95, 60, 97, 60, 85}[i], 32);
+    for (size_t i = 0; i < os_.size(); ++i) os_[i].setBounds(std::array{218, 321, 218, 519, 453, 387, 321}[i], std::array{248, 210, 210, 210, 210, 210, 248}[i], std::array{97, 60, 97, 60, 60, 60, 85}[i], 32);
     for (size_t i = 0; i < looks_.size(); ++i) looks_[i].setBounds(740 + 95 * int(i), 210, 85, 32);
     for (size_t i = 0; i < boosts_.size(); ++i) boosts_[i].setBounds(740 + 95 * int(i), 255, 85, 32);
     for (size_t i = 0; i < colours_.size(); ++i) colours_[i].setBounds(740 + 95 * int(i), 318, 85, 32);
-    restart_.setBounds(80, 272, 220, 32);
-    erase_.setBounds(80, 312, 220, 32);
+    restart_.setBounds(80, 288, 220, 32);
+    erase_.setBounds(80, 326, 220, 32);
     close_.setBounds(1000, 490, 120, 32);
 }
 
@@ -128,16 +128,16 @@ void SettingsPage::paint(juce::Graphics& g) {
     if (error_.isNotEmpty()) line(error_, 80, 170, 15, 0xffffc060);
     else line(processor_.addForOther(), 80, 170, 15, 0xfff2eddc);
     line("OS v3.87C, setup ROM", 80, 219, 15, 0xfff2eddc);
-    line("Each of these five has its own memory.", 80, 248, 15, 0xfff2eddc);
-    line("Power off and on. The memory stays.", 320, 281, 15, 0xfff2eddc);
-    line("Back to the factory's memory.", 320, 321, 15, 0xfff2eddc);
+    line("Each has its own memory.", 415, 257, 15, 0xfff2eddc);
+    line("Power off and on. The memory stays.", 320, 297, 15, 0xfff2eddc);
+    line("Back to the factory's memory.", 320, 335, 15, 0xfff2eddc);
     line("Display", 660, 219, 15, 0xfff2eddc);
     line("Level", 660, 264, 15, 0xfff2eddc);
     line("Of the mix. The peaks are held below full scale, except at 0 dB.", 740, 294, 15, 0xfff2eddc);
     line("Color", 660, 327, 15, 0xfff2eddc);
     line("Indigo as on the K2VX.", 940, 327, 15, 0xfff2eddc);
     line(processor_.isStandalone() ? "Audio and MIDI devices: the Options button at the top of the window. The memory is saved every minute and on closing."
-                                   : "The K2000's memory and samples are saved in the DAW's project, and which disks are in the drives.", 80, 360, 15, 0xfff2eddc);
+                                   : "The K2000's memory and samples are saved in the DAW's project, and which disks are in the drives.", 80, 366, 15, 0xfff2eddc);
     line("On the panel: drag a held key downward to press it harder. A right click presses a button together with its neighbour (arrows, Chan/Bank, plus and minus, soft 1+2, 3+4, 5+6), "
          "or holds a foot switch. The mouse wheel over the display turns the Alpha Wheel. "
          "Disks: click a drive below the keyboard, or drop files on the window; then load on the Disk page.", 80, 390, 15, 0xfff2eddc);
