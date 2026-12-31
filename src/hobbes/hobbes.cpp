@@ -30,7 +30,9 @@ void Hobbes::write(int chip, uint32_t offset, uint16_t v) {
         switch (offset & 15) {
             case 0: r = {r.code, unwrapCode(v), r.code, 0, r.state}; break;
             case 2: r.from = r.to = r.code = unwrapCode(v); r.step = kRamp; break;
-            case 4: r.state = 0; break;  // inferred: oscillators start at phase 0 with the note
+            // Inferred: oscillators start at phase 0 with the note. Of both rows of a pair, which share their states: a sample
+            // that falls between the OS's writes to the two would bring the old note back, as a pop up to full scale.
+            case 4: r.state = rows_[chip][offset >> 4 ^ 1].state = 0; break;
         }
     }
 }

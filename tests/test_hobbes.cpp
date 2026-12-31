@@ -146,6 +146,33 @@ TEST(hobbes_config_clears_state) {
     CHECK(seen[0] == seen[1]);
 }
 
+// A voice is taken over: the OS sets up its rows one after the other, and a sample can fall between any two of them. The two
+// rows of a filter share their states, so what the old note left in one must not get back into the other.
+TEST(hobbes_reused_voice_starts_silent) {
+    k2::Roms roms;
+    if (!haveRoms(roms)) return;
+    const int rows[4][3] = {{0x3000, 0xF9A0, 0}, {0x3402, 0xF87F, 0}, {0x6490, 0x0B50, 0x53}, {0x2002, 0x0BEE, 0x52}};  // 163 Orch Hit
+    for (int after = 0; after < 4; ++after) {
+        auto c = std::make_unique<Chips>(roms);
+        for (int r = 0; r < 4; ++r) c->row(0, r, rows[r][0], rows[r][1], rows[r][2]);
+        int64_t loud = 0, left = 0;
+        for (int i = 0; i < 1000; ++i) {
+            c->run(0, i / 50 % 2 ? kIn * 16 : -kIn * 16);
+            loud = std::max(loud, std::abs(c->out[0]));
+        }
+        for (int r = 0; r < 4; ++r) {
+            c->row(0, r, rows[r][0], rows[r][1], rows[r][2]);
+            if (r == after) c->run(0, 0);  // the sample chip is stopped by then
+        }
+        for (int i = 0; i < 100; ++i) {
+            c->run(0, 0);
+            left = std::max(left, std::abs(c->out[0]));
+        }
+        CHECK(loud > kIn);
+        CHECK_EQ(left, 0);
+    }
+}
+
 TEST(hobbes_matches_run_voice) {
     static const int kSets[4][4] = {{0x09, 0x0A, 0x11, 0x12}, {0, 0, 0, 0}, {0x02, 0x10, 0x0B, 0x07}, {0x13, 0x0B, 0x06, 0x08}};
     static const int kCodes[4] = {0xF400, 0xF800, 0xFC00, 0};
