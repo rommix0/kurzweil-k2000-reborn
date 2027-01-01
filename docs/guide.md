@@ -94,6 +94,8 @@ allow it: your ROM files or disks are there.
 - Hold an arrow, Chan/Bank, plus or minus and it repeats.
 - On a Mac, Control and a click is a right click too.
 - The mouse wheel over the display or the big wheel turns the Alpha Wheel: down for the next program, up for the one before.
+- The computer's Up and Down arrow keys are the plus and minus buttons: in Program mode the next and the previous program.
+  Held, they repeat as the real buttons do. Click the panel first if the keys go elsewhere; a DAW may keep them for itself.
 - **Keyboard** hides the keys, sliders, wheels and pedals, and shows them again. The drives stay, under the buttons.
 - Drag a corner to change the size.
 

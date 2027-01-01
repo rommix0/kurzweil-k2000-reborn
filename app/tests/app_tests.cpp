@@ -948,6 +948,50 @@ TEST(app_panel_controls) {
     p.removeListener(&gestures);
 }
 
+TEST(app_arrow_keys) {  // Up and Down hold plus and minus; the scanner repeats them, not the computer
+    Folder f(false);
+    K2Processor p(false);
+    Panel panel(p);
+    Mouse m(panel);
+    const juce::KeyPress up(juce::KeyPress::upKey), down(juce::KeyPress::downKey);
+    const int plus = int(Button::Plus), minus = int(Button::Minus);
+    CHECK(panel.keyPressed(up) && panel.keyPressed(up));
+    CHECK(m.take() == (Sent{{0, plus, 1}}));
+    panel.keyStateChanged(false);
+    CHECK(m.take() == (Sent{{0, plus, 0}}));
+    CHECK(panel.keyPressed(down));
+    CHECK(panel.keyPressed(up));  // the other one before the first is let go
+    panel.keyStateChanged(false);
+    CHECK(m.take() == (Sent{{0, minus, 1}, {0, minus, 0}, {0, plus, 1}, {0, plus, 0}}));
+    CHECK(panel.keyPressed(down));
+    panel.focusLost(juce::Component::focusChangedByMouseClick);
+    CHECK(m.take() == (Sent{{0, minus, 1}, {0, minus, 0}}));
+    CHECK(!panel.keyPressed(juce::KeyPress('a')) && !panel.keyPressed(juce::KeyPress(juce::KeyPress::leftKey)));
+    panel.settingsPage().setVisible(true);
+    CHECK(!panel.keyPressed(up));
+    CHECK(m.take().empty());
+}
+
+TEST(app_arrow_keys_change_program) {
+    if (noRoms()) return;
+    Folder f;
+    K2Processor p(false);
+    p.prepareToPlay(48000, 480);
+    CHECK(waitUntil([&] { return started(p); }, 30000));
+    Panel panel(p);
+    const auto number = [&] { return std::atoi(chosen(p).c_str()); };
+    const int first = number();
+    for (const auto& [key, step] : {std::pair{juce::KeyPress::upKey, 1}, {juce::KeyPress::upKey, 1}, {juce::KeyPress::downKey, -1}}) {
+        const int before = number();
+        panel.keyPressed(juce::KeyPress(key));
+        play(p, 10);
+        panel.keyStateChanged(false);
+        play(p, 20);
+        CHECK_EQ(number(), before + step);
+    }
+    CHECK_EQ(number(), first + 1);
+}
+
 TEST(app_panel_keys) {
     Folder f(false);
     K2Processor p(false);

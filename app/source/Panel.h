@@ -32,6 +32,10 @@ public:
     void mouseDrag(const juce::MouseEvent&) override;
     void mouseUp(const juce::MouseEvent&) override;
     void mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
+    // The computer's Up and Down arrows hold the panel's plus and minus: in Program mode, the next or previous program.
+    bool keyPressed(const juce::KeyPress&) override;
+    bool keyStateChanged(bool isKeyDown) override;
+    void focusLost(FocusChangeType) override { letGoOfArrow(); }
     bool isInterestedInFileDrag(const juce::StringArray&) override { return true; }
     void filesDropped(const juce::StringArray&, int x, int y) override;
 
@@ -52,6 +56,7 @@ private:
     void redraw(juce::Rectangle<float>);
     void playKey(juce::Point<float>);  // the key under the mouse, if there is one
     void release();
+    void letGoOfArrow();
     void diskMenu(const PanelItem&, k2::Drive);
     void choose(const juce::String& title, const juce::String& pattern, int flags, std::function<bool(const juce::Array<juce::File>&, juce::String&)>);
     void tell(const juce::String& text);
@@ -79,4 +84,6 @@ private:
     float from_ = 0, fromY_ = 0;  // of a key too: what the pressure was, and where it was struck
     bool turning_ = false;
     float angle_ = 0, turned_ = 0, dial_ = 2.4f;  // the wheel: of the mouse, not yet sent, as drawn
+    int arrow_ = -1;        // the button that an arrow key holds; the scanner repeats it as long as it is down
+    bool focused_ = false;  // once shown, the panel takes the keyboard
 };

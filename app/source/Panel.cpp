@@ -133,13 +133,18 @@ Panel::Panel(K2Processor& p) : AudioProcessorEditor(p), processor_(p), settings_
     setResizable(true, true);
     hidden_ = p.settings().getBoolValue("hideKeyboard");
     fit(juce::jlimit(int(kWidth * .6f), int(kWidth * 2), p.settings().getIntValue("panelWidth", int(kWidth))));
-    settings_.onVisibility = [this] { fit(getWidth()); };
+    settings_.onVisibility = [this] {
+        letGoOfArrow();
+        fit(getWidth());
+    };
+    setWantsKeyboardFocus(true);
     startTimerHz(30);
     timerCallback();
 }
 
 Panel::~Panel() {
     release();
+    letGoOfArrow();
     auto& s = processor_.settings();
     if (s.getIntValue("panelWidth", int(kWidth)) != getWidth()) {
         processor_.reloadSettings();
@@ -157,6 +162,10 @@ void Panel::fit(int width) {
 void Panel::redraw(Rectangle<float> r) { repaint(onScreen(r).getSmallestIntegerContainer().expanded(2)); }
 
 void Panel::timerCallback() {
+    if (!focused_ && isShowing()) {
+        focused_ = true;
+        grabKeyboardFocus();
+    }
     k2::app::Picture p;
     bool fresh = false;
     const bool dark = processor_.settings().getBoolValue("darkDisplay"), turned = dark != dark_;
@@ -385,6 +394,7 @@ void Panel::release() {
 
 void Panel::mouseDown(const juce::MouseEvent& e) {
     release();  // of a second mouse button
+    grabKeyboardFocus();
     const auto p = uncut(at(e));
     const bool right = e.mods.isPopupMenu();
     if (wheel().contains(p) && !right) {
@@ -462,6 +472,27 @@ void Panel::mouseDrag(const juce::MouseEvent& e) {
 }
 
 void Panel::mouseUp(const juce::MouseEvent&) { release(); }
+
+bool Panel::keyPressed(const juce::KeyPress& k) {
+    const int code = k == juce::KeyPress::upKey ? int(k2::Button::Plus) : k == juce::KeyPress::downKey ? int(k2::Button::Minus) : -1;
+    if (code < 0 || settings_.isVisible()) return false;
+    if (code == arrow_) return true;  // the computer's own repeat; the scanner repeats the held button itself
+    letGoOfArrow();
+    arrow_ = code;
+    post({k2::app::PanelEvent::Button, uint8_t(code), 1});
+    return true;
+}
+
+bool Panel::keyStateChanged(bool) {
+    const int key = arrow_ == int(k2::Button::Plus) ? juce::KeyPress::upKey : juce::KeyPress::downKey;
+    if (arrow_ >= 0 && !juce::KeyPress::isKeyCurrentlyDown(key)) letGoOfArrow();
+    return false;
+}
+
+void Panel::letGoOfArrow() {
+    if (arrow_ >= 0) post({k2::app::PanelEvent::Button, uint8_t(arrow_), 0});
+    arrow_ = -1;
+}
 
 void Panel::tell(const juce::String& text) {
     if (text.isNotEmpty()) juce::AlertWindow::showMessageBoxAsync(juce::MessageBoxIconType::InfoIcon, "K2000 Reborn", text, {}, this);
