@@ -36,7 +36,9 @@ void FxDsp::latch(int n, uint8_t v) {
     latch_[n] = v;
 }
 
-// ponytail: doubles, the chip's 20-bit rounding is left out
+// ponytail: doubles, the chip's 20-bit rounding is left out. Tried (decode/NOTES.md, EFFECTS, Open): rounding the RAM to 20 bits
+// freezes the input DC blocker (operation 238, leak 1/512) at up to 255 steps, and the effects lift that to 0.03 DC at the output;
+// rounding toward zero ends reverb tails early. Either fails fx_response. Needs the chip's real word widths first.
 void FxDsp::sample(double in, double out[2]) {
     const uint16_t* code = bank(latch_[3] >> 3 & 3);
     // The first 16 operations, not their addresses, come from the counter's row while the chorus is on.
