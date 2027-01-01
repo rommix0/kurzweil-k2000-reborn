@@ -32,7 +32,7 @@ public:
     void mouseDrag(const juce::MouseEvent&) override;
     void mouseUp(const juce::MouseEvent&) override;
     void mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
-    // The computer's Up and Down arrows hold the panel's plus and minus: in Program mode, the next or previous program.
+    // The computer's Down and Up arrows hold the panel's plus and minus: in Program mode, the next or previous program.
     bool keyPressed(const juce::KeyPress&) override;
     bool keyStateChanged(bool isKeyDown) override;
     void focusLost(FocusChangeType) override { letGoOfArrow(); }

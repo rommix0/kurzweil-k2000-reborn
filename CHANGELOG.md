@@ -2,8 +2,8 @@
 
 ## Unreleased
 
-- The computer's Up and Down arrow keys change the program: they are the panel's plus and minus buttons, and repeat
-  when held.
+- The computer's arrow keys change the program, as the Alpha Wheel does: Down is the panel's plus button (the next
+  program), Up its minus (the one before). They repeat when held.
 - OS v3.87J runs, with every setup ROM: Settings has 3.87C and 3.87J buttons next to the setup ROMs, and each pair has a memory
   of its own. v3.87J was written for the later sample chip of the K2000; the emulator now answers it the way that chip does.
   It sounds like v3.87C. `tools/get_roms.py` takes it from `Kurzweil K2000 (v3.87J) OS Firmware ROMs.zip`.

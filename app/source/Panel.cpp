@@ -474,7 +474,7 @@ void Panel::mouseDrag(const juce::MouseEvent& e) {
 void Panel::mouseUp(const juce::MouseEvent&) { release(); }
 
 bool Panel::keyPressed(const juce::KeyPress& k) {
-    const int code = k == juce::KeyPress::upKey ? int(k2::Button::Plus) : k == juce::KeyPress::downKey ? int(k2::Button::Minus) : -1;
+    const int code = k == juce::KeyPress::downKey ? int(k2::Button::Plus) : k == juce::KeyPress::upKey ? int(k2::Button::Minus) : -1;
     if (code < 0 || settings_.isVisible()) return false;
     if (code == arrow_) return true;  // the computer's own repeat; the scanner repeats the held button itself
     letGoOfArrow();
@@ -484,7 +484,7 @@ bool Panel::keyPressed(const juce::KeyPress& k) {
 }
 
 bool Panel::keyStateChanged(bool) {
-    const int key = arrow_ == int(k2::Button::Plus) ? juce::KeyPress::upKey : juce::KeyPress::downKey;
+    const int key = arrow_ == int(k2::Button::Plus) ? juce::KeyPress::downKey : juce::KeyPress::upKey;
     if (arrow_ >= 0 && !juce::KeyPress::isKeyCurrentlyDown(key)) letGoOfArrow();
     return false;
 }
