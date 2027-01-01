@@ -8,6 +8,8 @@
   two seconds, as on the K2000, at every start, change of OS and restart. Keys play once Program mode shows, about 3.5 s
   after. The OS draws the trace one pixel at a time with the display chip's bit commands, which the emulator now carries
   out. The VST3 and the Audio Unit still start ready to play, without the picture.
+- The same bit commands draw the box around the KeyMap Info on the Program page, as on the K2000. The picture in the
+  README shows it.
 - The macOS archive runs on Intel Macs too: the app, the VST3 and the Audio Unit are universal (Apple Silicon and Intel).
 - Nine OS versions run: v3.87C, v3.87J, v3.54C, v3.54J, v3.01J, v2.08J (its chips are labelled V2.0J), v2.07C, v2.07J
   and v1.0C. Settings chooses the version from a list, then the setup ROM with the buttons beside it, as before; each pair
