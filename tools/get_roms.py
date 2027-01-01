@@ -48,17 +48,19 @@ eng_hi, eng_lo = unzip("Kurzweil_K2000_v1.0_Calvin.zip", "V1.0_HI.BIN", "V1.0_LO
 eng387_hi, eng387_lo = unzip("Kurzweil K2000 v3.87C (Calvin) OS Firmware ROMs.zip", "Kurzweil-Engine-387C-HI.dat", "Kurzweil-Engine-387C-LO.dat")
 (fx,) = unzip("Kurzweil-K2000-v3.54-_Janis_-OS-Audio-extra.zip", "KurzweilK2000/K2audio,v,4.BIN")
 su6_hi, su6_lo = unzip("Kurzweil-K2000-v3.54-_Janis_-OS-Audio-extra.zip", "KurzweilK2000/K2VPhi,v,6,0.BIN", "KurzweilK2000/K2VPlo,v,6,0.BIN")
+eng354j_hi, eng354j_lo = unzip("Kurzweil-K2000-v3.54-_Janis_-OS-Audio-extra.zip", "KurzweilK2000/K2Jhi,v,3,54.BIN", "KurzweilK2000/K2Jlo,v,3,54.BIN")
 su_hi, su_lo = one("k2000/*su_hi*v12ts*"), one("k2000/*su_lo*v12ts*")
 font = one("lm24014w_0101.bin")
 check("engine ROM", interleave(eng_hi, eng_lo), "a74c772b")
 check("v3.87C engine ROM", interleave(eng387_hi, eng387_lo), "e12566f7")
 check("setup ROM", interleave(su_hi, su_lo), "25c69a33")
 check("setup ROM v6.0", interleave(su6_hi, su6_lo), "feba37e4")
+check("v3.54J engine ROM", interleave(eng354j_hi, eng354j_lo), "af63118b")
 check("effects ROM", fx, "ff58bb86")
 if len(font) != 1024:
     sys.exit("lm24014w_0101.bin is not 1024 bytes")
 
-files = {"eng_hi": eng_hi, "eng_lo": eng_lo, "eng387_hi": eng387_hi, "eng387_lo": eng387_lo, "su_hi": su_hi, "su_lo": su_lo, "su6_hi": su6_hi, "su6_lo": su6_lo, "lcd_font": font, "fx": fx}
+files = {"eng_hi": eng_hi, "eng_lo": eng_lo, "eng387_hi": eng387_hi, "eng387_lo": eng387_lo, "su_hi": su_hi, "su_lo": su_lo, "su6_hi": su6_hi, "su6_lo": su6_lo, "eng354j_hi": eng354j_hi, "eng354j_lo": eng354j_lo, "lcd_font": font, "fx": fx}
 files.update({f"pcm{c}": sample_rom(c) for c in ("1h", "1l", "2h", "2l", "3h", "3l", "4h", "4l")})
 
 if (src / "Kurzweil K2VX Setup V5.zip").is_file():  # the setup ROM for both expansions

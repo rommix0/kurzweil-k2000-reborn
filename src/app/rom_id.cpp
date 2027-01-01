@@ -18,6 +18,8 @@ const char* romName(const std::vector<uint8_t>& file) {
         {"eng387j_lo", 0x80000, 0x9145739F6B76B651u},
         {"eng208j_hi", 0x80000, 0xF4B9FC0812A98524u},  // v2.08J (labelled V2.0J), also for Janis
         {"eng208j_lo", 0x80000, 0x2CBED891CEDA63DDu},
+        {"eng354j_hi", 0x80000, 0x6DEE1CE47A87904Au},  // v3.54J, also for Janis
+        {"eng354j_lo", 0x80000, 0x31ECB6C83BF017E7u},
         // Setup ROMs: v1.2TS (base programs), v1.0 (Orchestral), v3.0 (Contemporary), v4.0 (both), v6.0 (other base programs),
         // K2VX v5.00 (both and its own)
         {"su_hi", 0x20000, 0x36B8C74E720C1D6Eu},
@@ -81,8 +83,11 @@ size_t setupPair(const std::map<size_t, std::vector<uint8_t>>& hi, const std::ma
 }
 
 std::vector<uint8_t>* romSlot(Roms& roms, const std::string& name, const std::string& os) {
-    const std::string eng = os == "1.0C" ? "eng" : os == "2.08J" ? "eng208j" : os.compare(0, 5, "3.87J") == 0 ? "eng387j" : "eng387";
-    const std::string rom = os.size() > 6 ? os.substr(6) : "";  // the setup ROM, after "3.87C-" or "3.87J-"
+    const std::string eng = os == "1.0C" ? "eng" : os == "2.08J"                   ? "eng208j"
+                          : os.compare(0, 5, "3.87J") == 0 ? "eng387j"
+                          : os.compare(0, 5, "3.54J") == 0 ? "eng354j"
+                                                           : "eng387";
+    const std::string rom = os.size() > 6 ? os.substr(6) : "";  // the setup ROM, after "3.87C-", "3.87J-" or "3.54J-"
     const std::string setup = rom == "VX" ? "suvx" : rom == "1.0" ? "su1" : rom == "3.0" ? "su3" : rom == "4.0" ? "su4" : rom == "6.0" ? "su6" : "su";
     if (name == eng + "_hi") return &roms.engHi;
     if (name == eng + "_lo") return &roms.engLo;

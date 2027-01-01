@@ -23,7 +23,7 @@ SettingsPage::SettingsPage(K2Processor& p) : processor_(p) {
     close_.onClick = [this] { setVisible(false); };
     for (size_t i = 0; i < os_.size(); ++i) {
         addAndMakeVisible(os_[i]);
-        os_[i].setButtonText(std::array{"VP + ROM", "v1.0", "K2000 + ROM", "v6.0", "v4.0", "v3.0", "OS v1.0C", "OS v2.08J"}[i]);
+        os_[i].setButtonText(std::array{"VP + ROM", "v1.0", "K2000 + ROM", "v6.0", "v4.0", "v3.0", "v1.0C", "v2.08J"}[i]);
         os_[i].setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xff3f74b5));
         os_[i].onClick = [this, i] {
             processor_.setOs(osOf(i));
@@ -32,12 +32,12 @@ SettingsPage::SettingsPage(K2Processor& p) : processor_(p) {
     }
     for (size_t e = 0; e < engines_.size(); ++e) {
         addAndMakeVisible(engines_[e]);
-        engines_[e].setButtonText(e ? "3.87J" : "3.87C");
+        engines_[e].setButtonText(kEngines[e]);
         engines_[e].setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xff3f74b5));
-        engines_[e].onClick = [this, e] {  // the same setup ROM on the other v3.87, else the first that is there
+        engines_[e].onClick = [this, e] {  // the same setup ROM on the other OS, else the first that is there
             const auto now = juce::StringArray(kOsVersions, int(std::size(kOsVersions))).indexOf(processor_.os());
             const size_t setup = now >= 0 && size_t(now) % kJ < kJ - 1 ? size_t(now) % kJ : 2;
-            const size_t from = e ? kJ : 0;
+            const size_t from = e * kJ;
             juce::String os = processor_.hasOs(kOsVersions[from + setup]) ? kOsVersions[from + setup] : juce::String();
             for (size_t i = 0; os.isEmpty() && i < kJ - 1; ++i)
                 if (processor_.hasOs(kOsVersions[from + i])) os = kOsVersions[from + i];
@@ -107,19 +107,25 @@ void SettingsPage::open() {
     }
     for (size_t e = 0; e < engines_.size(); ++e) {
         bool any = false;
-        for (size_t i = 0; i < kJ - 1; ++i) any = any || processor_.hasOs(kOsVersions[(e ? kJ : 0) + i]);
+        for (size_t i = 0; i < kJ - 1; ++i) any = any || processor_.hasOs(kOsVersions[e * kJ + i]);
         engines_[e].setEnabled(on && any);
-        engines_[e].setToggleState(processor_.os().startsWith(e ? "3.87J" : "3.87C"), juce::dontSendNotification);
+        engines_[e].setToggleState(engine() == int(e), juce::dontSendNotification);
     }
     showChoices();
     setVisible(true);
     repaint();
 }
 
-bool SettingsPage::onJ() const { return processor_.os().startsWith("3.87J"); }
+int SettingsPage::engine() const {
+    for (size_t e = 0; e < engines_.size(); ++e)
+        if (processor_.os().startsWith(kEngines[e])) return int(e);
+    return -1;
+}
 
 const char* SettingsPage::osOf(size_t button) const {
-    return kOsVersions[button == kJ ? 2 * kJ - 1 : button + (button < kJ - 1 && onJ() ? kJ : 0)];
+    if (button == kJ - 1) return kOsVersions[kJ - 1];  // v1.0C
+    if (button == kJ) return kOsVersions[2 * kJ - 1];  // v2.08J
+    return kOsVersions[button + size_t(std::max(engine(), 0)) * kJ];
 }
 
 void SettingsPage::chooseFolder() {
@@ -134,13 +140,13 @@ void SettingsPage::chooseFolder() {
 
 void SettingsPage::resized() {
     folder_.setBounds(80, 100, 220, 32);
-    for (size_t i = 0; i < os_.size(); ++i) os_[i].setBounds(std::array{218, 321, 218, 519, 453, 387, 321, 412}[i], std::array{248, 210, 210, 210, 210, 210, 248, 248}[i], std::array{97, 60, 97, 60, 60, 60, 85, 90}[i], 32);
+    for (size_t i = 0; i < os_.size(); ++i) os_[i].setBounds(std::array{274, 377, 274, 575, 509, 443, 162, 218}[i], std::array{248, 210, 210, 210, 210, 210, 286, 286}[i], std::array{97, 60, 97, 60, 60, 60, 52, 52}[i], 32);
     for (size_t e = 0; e < engines_.size(); ++e) engines_[e].setBounds(106 + 56 * int(e), 210, 52, 32);
     for (size_t i = 0; i < looks_.size(); ++i) looks_[i].setBounds(740 + 95 * int(i), 210, 85, 32);
     for (size_t i = 0; i < boosts_.size(); ++i) boosts_[i].setBounds(740 + 95 * int(i), 255, 85, 32);
     for (size_t i = 0; i < colours_.size(); ++i) colours_[i].setBounds(740 + 95 * int(i), 318, 85, 32);
-    restart_.setBounds(80, 288, 220, 32);
-    erase_.setBounds(80, 326, 220, 32);
+    restart_.setBounds(80, 326, 220, 32);
+    erase_.setBounds(80, 364, 220, 32);
     close_.setBounds(1000, 490, 120, 32);
 }
 
@@ -154,7 +160,7 @@ void SettingsPage::paint(juce::Graphics& g) {
     const auto folder = processor_.romFolder();
     g.setColour(juce::Colour(0xfff2eddc));
     look_.letters->draw(g, "Settings", 80, 74, 28, false);
-    line(folder == juce::File() ? "None chosen yet. The files of one OS version are enough, v3.87C, v3.87J, v2.08J or v1.0C; their names don't matter." : folder.getFullPathName(), 80, 142, 15, 0xfff2eddc);
+    line(folder == juce::File() ? "None chosen yet. The files of one OS version are enough, v3.87C, v3.87J, v3.54J, v2.08J or v1.0C; their names don't matter." : folder.getFullPathName(), 80, 142, 15, 0xfff2eddc);
     if (error_.isNotEmpty()) line(error_, 80, 170, 15, 0xffffc060);
     else {
         const auto silent = processor_.missingSamples();
@@ -163,19 +169,20 @@ void SettingsPage::paint(juce::Graphics& g) {
     }
     line("OS", 80, 219, 15, 0xfff2eddc);
     line("and setup ROM", 80, 257, 15, 0xfff2eddc);
-    line("Each has its own memory.", 415, 257, 15, 0xfff2eddc);
-    line("Power off and on. The memory stays.", 320, 297, 15, 0xfff2eddc);
-    line("Back to the factory's memory.", 320, 335, 15, 0xfff2eddc);
+    line("Each has its own memory.", 385, 257, 15, 0xfff2eddc);
+    line("Older OS", 80, 295, 15, 0xfff2eddc);
+    line("Power off and on. The memory stays.", 320, 335, 15, 0xfff2eddc);
+    line("Back to the factory's memory.", 320, 373, 15, 0xfff2eddc);
     line("Display", 660, 219, 15, 0xfff2eddc);
     line("Level", 660, 264, 15, 0xfff2eddc);
     line("Of the mix. The peaks are held below full scale, except at 0 dB.", 740, 294, 15, 0xfff2eddc);
     line("Color", 660, 327, 15, 0xfff2eddc);
     line("Indigo as on the K2VX.", 940, 327, 15, 0xfff2eddc);
     line(processor_.isStandalone() ? "Audio and MIDI devices: the Options button at the top of the window. The memory is saved every minute and on closing."
-                                   : "The K2000's memory and samples are saved in the DAW's project, and which disks are in the drives.", 80, 366, 15, 0xfff2eddc);
+                                   : "The K2000's memory and samples are saved in the DAW's project, and which disks are in the drives.", 80, 404, 15, 0xfff2eddc);
     line("On the panel: drag a held key downward to press it harder. A right click presses a button together with its neighbour (arrows, Chan/Bank, plus and minus, soft 1+2, 3+4, 5+6), "
          "or holds a foot switch. The mouse wheel over the display turns the Alpha Wheel. "
-         "Disks: click a drive below the keyboard, or drop files on the window; then load on the Disk page.", 80, 390, 15, 0xfff2eddc);
+         "Disks: click a drive below the keyboard, or drop files on the window; then load on the Disk page.", 80, 428, 15, 0xfff2eddc);
     line("K2000 Reborn " K2_VERSION ". Copyright (C) 2026 Anthony C. Bartman. Free software under the AGPLv3, without any warranty. "
-         "Not affiliated with Kurzweil or Young Chang.", 80, 450, 14, 0xff9aa0aa);
+         "Not affiliated with Kurzweil or Young Chang.", 80, 478, 14, 0xff9aa0aa);
 }

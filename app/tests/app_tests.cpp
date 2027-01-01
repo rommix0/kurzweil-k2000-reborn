@@ -142,7 +142,8 @@ juce::File romsOf(const Folder& f, const juce::String& os) {
     const auto dir = f.dir.getChildFile("roms " + os);
     dir.createDirectory();
     for (const auto& r : bothRoms().findChildFiles(juce::File::findFiles, false))
-        if (!r.getFileName().startsWith(os == "1.0C" ? "eng387" : "eng_")) r.copyFileTo(dir.getChildFile(r.getFileName()));
+        if (const auto n = r.getFileName(); !(os == "1.0C" ? n.startsWith("eng") && !n.startsWith("eng_") : n.startsWith("eng_")))
+            r.copyFileTo(dir.getChildFile(n));  // for v1.0C no other engine ROMs
     return dir;
 }
 void useRoms(const Folder& f, const juce::File& dir) {
@@ -1693,12 +1694,29 @@ TEST(app_208j) {  // with only the v2.08J engine ROMs, it starts v2.08J, on setu
     const auto dir = f.dir.getChildFile("roms 2.08J");
     dir.createDirectory();
     for (const auto& r : bothRoms().findChildFiles(juce::File::findFiles, false))
-        if (!r.getFileName().startsWith("eng_") && !r.getFileName().startsWith("eng387")) r.copyFileTo(dir.getChildFile(r.getFileName()));
+        if (const auto n = r.getFileName(); !n.startsWith("eng") || n.startsWith("eng208j")) r.copyFileTo(dir.getChildFile(n));
     useRoms(f, dir);
     K2Processor p(false);
     p.prepareToPlay(48000, 480);
     CHECK(waitUntil([&] { return started(p); }, 300000) && p.os() == "2.08J" && p.hasOs("2.08J") && !p.hasOs("3.87J-1.2TS"));
     CHECK(shows(p, "3rd World Order", 60));
+}
+
+TEST(app_os_buttons) {  // each OS button of Settings starts its OS, with the same setup ROM where it takes one
+    if (noRoms() || !bothRoms().getChildFile("eng354j_hi.bin").exists() || !bothRoms().getChildFile("eng208j_hi.bin").exists()) return;
+    Folder f;
+    K2Processor p(false);
+    p.prepareToPlay(48000, 480);
+    Panel panel(p);
+    CHECK(waitUntil([&] { return started(p); }, 300000) && p.os() == kNew);
+    for (const auto& [button, os] : {std::pair<const char*, const char*>{"3.54J", "3.54J-1.2TS"}, {"v2.08J", "2.08J"},
+                                     {"3.87J", "3.87J-1.2TS"}, {"v1.0C", "1.0C"}, {"3.87C", kNew}}) {
+        panel.settingsPage().open();
+        bool clicked = false;
+        for (auto* c : panel.settingsPage().getChildren())
+            if (auto* b = dynamic_cast<juce::TextButton*>(c); b && b->getButtonText() == button && b->isEnabled()) b->onClick(), clicked = true;
+        CHECK(clicked && waitUntil([&] { return started(p) && p.os() == os; }, 300000));
+    }
 }
 
 TEST(app_rom_folder_changes) {  // while it runs: nothing is lost, and what is new can be chosen

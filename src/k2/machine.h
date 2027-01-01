@@ -27,7 +27,7 @@ struct Roms {
     std::vector<uint8_t> fx;                  // the effects unit's firmware
     std::array<std::vector<uint8_t>, 4> rm1;   // optional RM-1 Orchestral ROM, four 2 MB word-mode chips
     std::array<std::vector<uint8_t>, 4> rm2;   // optional RM-2 Contemporary ROM, four 2 MB word-mode chips
-    bool janis = false;                        // the engine is a "J" OS (v3.87J, v2.08J), for the later sample chip, Janis
+    bool janis = false;                        // the engine is a "J" OS (v3.87J, v3.54J, v2.08J), for the later sample chip, Janis
 };
 
 struct BusEvent {

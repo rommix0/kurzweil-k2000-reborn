@@ -16,6 +16,8 @@ example when it says what is missing. The last column is a name such dumps often
 | `eng387_lo` | Engine ROM, OS v3.87C, low half | 512 KB | `Kurzweil-Engine-387C-LO.dat` |
 | `eng387j_hi` | Engine ROM, OS v3.87J, high half (optional) | 512 KB | `Kurzweil K2000 V3.87J (English) - High.bin` |
 | `eng387j_lo` | Engine ROM, OS v3.87J, low half (optional) | 512 KB | `Kurzweil K2000 V3.87J (English) - Low.bin` |
+| `eng354j_hi` | Engine ROM, OS v3.54J, high half (optional) | 512 KB | `K2Jhi,v,3,54.BIN` |
+| `eng354j_lo` | Engine ROM, OS v3.54J, low half (optional) | 512 KB | `K2Jlo,v,3,54.BIN` |
 | `eng208j_hi` | Engine ROM, OS v2.08J, high half (optional) | 512 KB | `k2j-k2rj_eng_hi__v2.0j_3b69….u6` |
 | `eng208j_lo` | Engine ROM, OS v2.08J, low half (optional) | 512 KB | `k2j-k2rj_eng_lo__v2.0j_0db0….u3` |
 | `su_hi` | Setup ROM v1.2TS, high half | 128 KB | `k2j-k2rj_su_hi__v12ts_5e89….u5` |
@@ -58,12 +60,12 @@ With more than one complete pair in the folder, **Settings** has a button for ea
 One OS version is enough; with both you can switch:
 
 - **v3.87C** needs `eng387_hi`, `eng387_lo` and one pair of setup ROMs;
-- **v3.87J** the same with `eng387j_hi` and `eng387j_lo`;
+- **v3.87J** the same with `eng387j_hi` and `eng387j_lo`, and **v3.54J** with `eng354j_hi` and `eng354j_lo`;
 - **v2.08J** needs `eng208j_hi`, `eng208j_lo` and setup ROM v1.2TS (the 128 KB `su_hi` and `su_lo`); it finds no programs in the others;
 - **v1.0C** needs `eng_hi` and `eng_lo`. It can also use setup ROM v1.0, v3.0, v1.2TS or v6.0, the first of these that is there, but not the 512 KB ones;
 - **both** need the font, the effects ROM and the eight base sample ROMs. RM-1 Orchestral and RM-2 Contemporary are optional expansions.
 
-Other versions of these ROMs, such as v3.54 or the other "J" ones, are not recognized.
+Other OS versions, such as v3.54C, v2.07C, v2.07J or v3.01J, are not recognized.
 
 A dump that was read as a larger chip, and so holds the ROM several times or behind empty space, works too.
 
@@ -130,9 +132,9 @@ One version is enough: K2000 Reborn runs the one whose ROMs are in the folder. W
 Settings switches between them; if one is missing, Settings names the files it needs. Each has its own memory with its own
 programs, and both are kept. A DAW project opens with the version it was saved with.
 
-v3.87J was written for the K2000's later sample chip; it sounds like v3.87C. The **3.87C** and **3.87J** buttons choose which of
-the two the setup ROM buttons start; each pair of OS and setup ROM has its own memory. **OS v2.08J**, an older version
-for the same chip, runs only with setup ROM v1.2TS and has one memory, as **OS v1.0C** does.
+v3.87J and the older v3.54J were written for the K2000's later sample chip; they sound like v3.87C. The **3.87C**, **3.87J**
+and **3.54J** buttons choose which of them the setup ROM buttons start; each pair of OS and setup ROM has its own memory.
+Under **Older OS**, **v2.08J**, for the same chip, runs only with setup ROM v1.2TS and has one memory, as **v1.0C** does.
 
 v3.87C has a button for each of its setup ROMs: **K2000 + ROM** (v1.2TS), **v1.0**, **v3.0**, **v4.0**, **v6.0** and **VP + ROM** (K2VX v5.00).
 They count as versions of their own here, each with its own memory. At the very first start v1.2TS is used when it is in the folder (the original K2000

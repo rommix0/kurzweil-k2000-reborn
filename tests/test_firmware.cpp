@@ -266,7 +266,7 @@ TEST(fw387_setup_6) {  // the factory programs of setup ROM v6.0
     CHECK(m->lcd.line(4).find("  2 Stage Piano") != std::string::npos);
 }
 
-// v3.87J and v2.08J drive the Janis sample chip: the run bits at $500404 and the window at $580000 (Machine::janis).
+// v3.87J, v3.54J and v2.08J drive the Janis sample chip: the run bits at $500404 and the window at $580000 (Machine::janis).
 void janisPlays(const std::string& os) {
     const k2::Roms roms = loadRoms(K2_ROM_DIR, os);
     if (roms.engHi.empty()) return std::printf("  skip: no OS v%s\n", os.c_str()), void();
@@ -293,6 +293,7 @@ void janisPlays(const std::string& os) {
 
 TEST(fw387j_plays) { janisPlays("3.87J"); }
 TEST(fw208j_plays) { janisPlays("2.08J"); }
+TEST(fw354j_plays) { janisPlays("3.54J"); }
 
 TEST(fw387_options) {
     auto m = running("3.87C");

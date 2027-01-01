@@ -501,6 +501,17 @@ TEST(rom_id_387j) {  // the same setup ROMs, on the J engine ROMs
     CHECK(!k2::app::romNeeded("eng387_hi", "3.87J-1.2TS") && !k2::app::romNeeded("eng387j_hi", "3.87C-1.2TS"));
 }
 
+TEST(rom_id_354j) {  // as v3.87J, on its own engine ROMs
+    k2::Roms roms = loadRoms(K2_ROM_DIR, "3.54J");
+    if (roms.engHi.empty()) return std::puts("  skip: no OS v3.54J"), void();
+    for (const char* name : {"eng354j_hi", "eng354j_lo"}) {
+        const char* what = k2::app::romName(*k2::app::romSlot(roms, name, "3.54J-VX"));
+        CHECK(what && std::string(what) == name);
+    }
+    CHECK(k2::app::romNeeded("suvx_hi", "3.54J-VX") && !k2::app::romNeeded("su_hi", "3.54J-VX") && k2::app::romNeeded("su_hi", "3.54J-1.2TS"));
+    CHECK(!k2::app::romNeeded("eng387j_hi", "3.54J-1.2TS") && !k2::app::romNeeded("eng354j_hi", "3.87J-1.2TS"));
+}
+
 TEST(rom_id_208j) {  // v2.08J: its own engine ROMs and setup ROM v1.2TS
     k2::Roms roms = loadRoms(K2_ROM_DIR, "2.08J");
     if (roms.engHi.empty()) return std::puts("  skip: no OS v2.08J"), void();

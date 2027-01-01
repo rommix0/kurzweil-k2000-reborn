@@ -65,15 +65,16 @@ juce::StringArray missingFor(const std::map<juce::String, Bytes>& found, const j
 }
 
 juce::String osText(const juce::String& os) {
-    if (!os.startsWith("3.87C-") && !os.startsWith("3.87J-")) return os;
+    if (!os.startsWith("3.87C-") && !os.startsWith("3.87J-") && !os.startsWith("3.54J-")) return os;
     const auto setup = os.fromFirstOccurrenceOf("-", false, false);
     return os.substring(0, 5) + " with setup ROM " + (setup == "VX" ? juce::String("K2VX v5.00") : "v" + setup);
 }
 
 // Which setup ROM is used at the very first start: v1.2TS (the original base bank) first, then
-// K2VX v5.00, v1.0, v6.0, v4.0 and v3.0; then the same on v3.87J; OS v1.0C comes after all of them.
+// K2VX v5.00, v1.0, v6.0, v4.0 and v3.0; then the same on v3.87J and on v3.54J; OS v1.0C and v2.08J come after all of them.
 constexpr const char* kSetupOrder[] = {"3.87C-1.2TS", "3.87C-VX", "3.87C-1.0", "3.87C-6.0", "3.87C-4.0", "3.87C-3.0",
-                                       "3.87J-1.2TS", "3.87J-VX", "3.87J-1.0", "3.87J-6.0", "3.87J-4.0", "3.87J-3.0"};
+                                       "3.87J-1.2TS", "3.87J-VX", "3.87J-1.0", "3.87J-6.0", "3.87J-4.0", "3.87J-3.0",
+                                       "3.54J-1.2TS", "3.54J-VX", "3.54J-1.0", "3.54J-6.0", "3.54J-4.0", "3.54J-3.0"};
 
 juce::String preferredOs(const juce::StringArray& available) {
     for (const char* os : kSetupOrder)
@@ -472,7 +473,7 @@ void K2Processor::start(Memory memory) {
     k2::Roms roms;
     for (const auto& [name, data] : found)
         if (auto* slot = k2::app::romSlot(roms, name.toStdString(), os.toStdString())) *slot = data;
-    roms.janis = os.startsWith("3.87J") || os == "2.08J";
+    roms.janis = os.containsChar('J');  // v3.87J, v3.54J, v2.08J
     if (os == "1.0C") {  // needs none, but takes the first pair that it can read: it finds nothing in the 512 KB ones
         roms.setupHi = roms.setupLo = {};
         for (const char* setup : {"su1", "su3", "su", "su6"}) {
