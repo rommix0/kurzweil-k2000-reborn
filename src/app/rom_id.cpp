@@ -20,6 +20,14 @@ const char* romName(const std::vector<uint8_t>& file) {
         {"eng208j_lo", 0x80000, 0x2CBED891CEDA63DDu},
         {"eng354j_hi", 0x80000, 0x6DEE1CE47A87904Au},  // v3.54J, also for Janis
         {"eng354j_lo", 0x80000, 0x31ECB6C83BF017E7u},
+        {"eng354c_hi", 0x80000, 0x5917BD67A5BFBE14u},  // v3.54C
+        {"eng354c_lo", 0x80000, 0xD1D5B33BFB65C4F4u},
+        {"eng301j_hi", 0x80000, 0xA45BED8735B60931u},  // v3.01J
+        {"eng301j_lo", 0x80000, 0x409E425A8CAE7BF0u},
+        {"eng207c_hi", 0x80000, 0xFEE7A2939902BDBDu},  // v2.07C
+        {"eng207c_lo", 0x80000, 0x81BE92C946417B68u},
+        {"eng207j_hi", 0x80000, 0xB84EB69DC277D117u},  // v2.07J
+        {"eng207j_lo", 0x80000, 0xD2CECC8DA450264Du},
         // Setup ROMs: v1.2TS (base programs), v1.0 (Orchestral), v3.0 (Contemporary), v4.0 (both), v6.0 (other base programs),
         // K2VX v5.00 (both and its own)
         {"su_hi", 0x20000, 0x36B8C74E720C1D6Eu},
@@ -82,12 +90,18 @@ size_t setupPair(const std::map<size_t, std::vector<uint8_t>>& hi, const std::ma
     return 0;
 }
 
+std::string engineRom(const std::string& os) {
+    const std::string v = os.substr(0, os.find('-'));
+    if (v == "1.0C") return "eng";
+    if (v == "3.87C" || v.size() != 5) return "eng387";
+    return "eng" + v.substr(0, 1) + v.substr(2, 2) + char(v[4] == 'J' ? 'j' : 'c');
+}
+
+bool oldOs(const std::string& os) { return os == "2.08J" || os.compare(0, 5, "3.01J") == 0 || os.compare(0, 4, "2.07") == 0; }
+
 std::vector<uint8_t>* romSlot(Roms& roms, const std::string& name, const std::string& os) {
-    const std::string eng = os == "1.0C" ? "eng" : os == "2.08J"                   ? "eng208j"
-                          : os.compare(0, 5, "3.87J") == 0 ? "eng387j"
-                          : os.compare(0, 5, "3.54J") == 0 ? "eng354j"
-                                                           : "eng387";
-    const std::string rom = os.size() > 6 ? os.substr(6) : "";  // the setup ROM, after "3.87C-", "3.87J-" or "3.54J-"
+    const std::string eng = engineRom(os);
+    const std::string rom = os.size() > 6 ? os.substr(6) : "";  // the setup ROM, after "3.87C-" and the like
     const std::string setup = rom == "VX" ? "suvx" : rom == "1.0" ? "su1" : rom == "3.0" ? "su3" : rom == "4.0" ? "su4" : rom == "6.0" ? "su6" : "su";
     if (name == eng + "_hi") return &roms.engHi;
     if (name == eng + "_lo") return &roms.engLo;

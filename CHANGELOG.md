@@ -2,12 +2,11 @@
 
 ## Unreleased
 
-- OS v3.54J runs, with every setup ROM, as v3.87J does: Settings has a **3.54J** button next to **3.87C** and **3.87J**.
-  **v1.0C** and **v2.08J** moved to a row of their own, **Older OS**, no longer over the text beside them.
-  `tools/get_roms.py` takes v3.54J from `Kurzweil-K2000-v3.54-_Janis_-OS-Audio-extra.zip`, which it already reads.
-- OS v2.08J runs (its chips are labelled V2.0J), with setup ROM v1.2TS: Settings has a **v2.08J** button next to
-  **v1.0C**. Like v3.87J it was written for the later sample chip. It finds no programs in the later or 512 KB setup
-  ROMs. `tools/get_roms.py` takes it from the `k2j-k2rj_eng_*__v2.0j_*` dumps.
+- Nine OS versions run: v3.87C, v3.87J, v3.54C, v3.54J, v3.01J, v2.08J (its chips are labelled V2.0J), v2.07C, v2.07J
+  and v1.0C. Settings chooses the version from a list, then the setup ROM with the buttons beside it, as before; each pair
+  has its own memory. The J versions were written for the K2000's later sample chip. v3.54C and v3.54J take every setup
+  ROM; v3.01J, v2.07C and v2.07J all but the 512 KB ones (v4.0, K2VX v5.00, K2000 + ROM); v2.08J only v1.2TS.
+  `tools/get_roms.py` takes them from their dumps in the ROM research folder.
 - The computer's arrow keys change the program, as the Alpha Wheel does: Down is the panel's plus button (the next
   program), Up its minus (the one before). They repeat when held.
 - OS v3.87J runs, with every setup ROM: Settings has 3.87C and 3.87J buttons next to the setup ROMs, and each pair has a memory

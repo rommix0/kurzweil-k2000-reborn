@@ -73,6 +73,16 @@ if (src / "Kurzweil K2000 (v3.87J) OS Firmware ROMs.zip").is_file():  # OS v3.87
 if list(src.glob("k2000/*eng_hi__v2.0j*")):  # OS v2.08J (labelled V2.0J), for the Janis sample chip
     files["eng208j_hi"], files["eng208j_lo"] = one("k2000/*eng_hi__v2.0j*"), one("k2000/*eng_lo__v2.0j*")
     check("v2.08J engine ROM", interleave(files["eng208j_hi"], files["eng208j_lo"]), "0e0419f5")
+for eng, zip_name, hi, lo, md5 in (  # other OS versions
+        ("eng354c", "Kurzweil K2000 v3.54C (Calvin) OS Firmware ROMs.zip", "Kurzweil K2000 v3.54C (Calvin) OS Firmware ROMs/Kurzweil-Engine-354C-B853-HI.dat",
+         "Kurzweil K2000 v3.54C (Calvin) OS Firmware ROMs/Kurzweil-Engine-354C-29ED-LO.dat", "98aff193"),
+        ("eng301j", "Kurzweil k2000 OS V3.01J.zip", "KURZWEIL/K2000J Eng Hi U6 - V3.01J check# 26FE - 822026J (c) 1994 YCA.bin",
+         "KURZWEIL/K2000J Eng Lo U3 - V3.01J check# 9491 - 822027J (c) 1994 YCA.bin", "8411c472"),
+        ("eng207c", "Kurzweil K2000 v2.07C (Calvin) OS Firmware ROMs.zip", "k2eng_c_207_h.bin", "k2eng_c_207_l.bin", "ed742fe1"),
+        ("eng207j", "Kurzweil K2000 v2.07J OS Firmware ROMs.zip", "K2JR_ENG_HI_V2.07J.bin", "K2JR_ENG_LO_V2.07J.bin", "3e4ab634")):
+    if (src / zip_name).is_file():
+        files[eng + "_hi"], files[eng + "_lo"] = unzip(zip_name, hi, lo)
+        check(eng, interleave(files[eng + "_hi"], files[eng + "_lo"]), md5)
 if (src / "Kurzweil k2000 OS V3.01J.zip").is_file():  # the setup ROM for RM-1
     files["su1_hi"], files["su1_lo"] = unzip("Kurzweil k2000 OS V3.01J.zip", "KURZWEIL/ROM 1 - SETUP HI - 241A V1.0.bin", "KURZWEIL/ROM 1 - SETUP LO - 6989 V1.0.bin")
 

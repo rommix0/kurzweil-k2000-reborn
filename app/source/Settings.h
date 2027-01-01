@@ -21,18 +21,20 @@ public:
 
 private:
     void showChoices();
-    int engine() const;  // which of kEngines the setup ROM buttons start; -1: v1.0C or v2.08J
-    const char* osOf(size_t button) const;  // the OS that os_[button] starts
+    juce::String version() const;  // of the OS running, without its setup ROM: "3.87C"
+    juce::String choose(const juce::String& version) const;  // its OS with the setup ROM now used, else the first there; empty: none
     void chooseFolder();
     struct Look : juce::LookAndFeel_V4 {
         juce::Font getTextButtonFont(juce::TextButton&, int) override { return letters->slanted(15); }
+        juce::Font getComboBoxFont(juce::ComboBox&) override { return letters->slanted(15); }
+        juce::Font getPopupMenuFont() override { return letters->slanted(15); }
         juce::SharedResourcePointer<Lettering> letters;
     } look_;
     K2Processor& processor_;
     juce::TextButton folder_{"Choose the ROM folder..."}, restart_{"Restart machine"}, erase_{"Erase memory..."}, close_{"Close"};
-    std::array<juce::TextButton, 8> os_;  // as in kOsVersions; the six setup ROMs on the OS that engines_ shows, v1.0C, v2.08J
-    static constexpr const char* kEngines[] = {"3.87C", "3.87J", "3.54J"};  // kOsVersions[e * kJ + i]
-    std::array<juce::TextButton, 3> engines_;
+    juce::ComboBox versions_;  // k2::app::kEngines
+    static constexpr const char* kSetups[] = {"VX", "1.0", "1.2TS", "6.0", "4.0", "3.0"};  // as in the names of kOsVersions
+    std::array<juce::TextButton, 6> setups_;  // on the OS that versions_ shows
     std::array<juce::TextButton, 2> looks_;   // of the display: light, dark
     std::array<juce::TextButton, 2> colours_;  // of the case: black, indigo
     std::array<juce::TextButton, 4> boosts_;  // as the parameter's choices

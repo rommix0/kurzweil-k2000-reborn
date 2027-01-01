@@ -19,7 +19,7 @@ constexpr uint64_t kMs = 16000;
 const char* const kUsage =
     "usage: k2emu [options, carried out in order]\n"
     "  --roms DIR      ROM folder (default roms)\n"
-    "  --os VERSION    1.0C (default), 3.87C, 3.87J, 3.54J or 2.08J\n"
+    "  --os VERSION    1.0C (default), 3.87C, 3.87J, 3.54C, 3.54J, 3.01J, 2.08J, 2.07C or 2.07J\n"
     "  --ram-in FILE   load battery RAM, then power on\n"
     "  --ram-out FILE  save battery RAM\n"
     "  --run MS        run for MS milliseconds of machine time\n"
@@ -182,8 +182,8 @@ int main(int argc, char** argv) {
         }
         if (opt == "--os") {
             os = argv[++i];
-            if (os != "1.0C" && os != "3.87C" && os != "3.87J" && os != "3.54J" && os != "2.08J")
-                return fail("--os " + os + ": expected 1.0C, 3.87C, 3.87J, 3.54J or 2.08J");
+            if (std::none_of(std::begin(k2::app::kEngines), std::end(k2::app::kEngines), [&](const char* e) { return os == e; }))
+                return fail("--os " + os + ": not one of the versions in --help");
             if (m) return fail("--os goes before the options that need the machine");
             continue;
         }

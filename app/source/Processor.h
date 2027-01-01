@@ -18,12 +18,14 @@
 #include "app/host_clock.h"
 
 // v3.87C once for each setup ROM, in the order in which version 1.2.0 and older chose. Now v1.2TS is the default (Processor.cpp).
-// v3.87J, for the later sample chip (Janis), follows in the same order: kOsVersions[i + kJ] is kOsVersions[i] on v3.87J.
-// Then the older v2.08J, also for Janis, with setup ROM v1.2TS only; then v3.54J as v3.87J, at kOsVersions[i + 2 * kJ].
+// Then the other versions, C for the first sample chip (Calvin), J for the later one (Janis). v2.08J takes setup ROM
+// v1.2TS only; v3.01J, v2.07C and v2.07J none of the 512 KB ones. The settings page lists them by k2::app::kEngines.
 inline constexpr const char* kOsVersions[] = {"3.87C-VX", "3.87C-1.0", "3.87C-1.2TS", "3.87C-6.0", "3.87C-4.0", "3.87C-3.0", "1.0C",
                                               "3.87J-VX", "3.87J-1.0", "3.87J-1.2TS", "3.87J-6.0", "3.87J-4.0", "3.87J-3.0", "2.08J",
-                                              "3.54J-VX", "3.54J-1.0", "3.54J-1.2TS", "3.54J-6.0", "3.54J-4.0", "3.54J-3.0"};
-inline constexpr size_t kJ = 7;
+                                              "3.54J-VX", "3.54J-1.0", "3.54J-1.2TS", "3.54J-6.0", "3.54J-4.0", "3.54J-3.0",
+                                              "3.54C-VX", "3.54C-1.0", "3.54C-1.2TS", "3.54C-6.0", "3.54C-4.0", "3.54C-3.0",
+                                              "3.01J-1.0", "3.01J-1.2TS", "3.01J-6.0", "3.01J-3.0", "2.07C-1.0", "2.07C-1.2TS", "2.07C-6.0", "2.07C-3.0",
+                                              "2.07J-1.0", "2.07J-1.2TS", "2.07J-6.0", "2.07J-3.0"};
 inline constexpr const char* kOldName = "3.87C";  // up to version 1.1.0, whatever the setup ROM: one memory for v3.87C
 
 class K2Processor : public juce::AudioProcessor, private juce::Timer {

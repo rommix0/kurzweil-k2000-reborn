@@ -1694,7 +1694,7 @@ TEST(app_208j) {  // with only the v2.08J engine ROMs, it starts v2.08J, on setu
     const auto dir = f.dir.getChildFile("roms 2.08J");
     dir.createDirectory();
     for (const auto& r : bothRoms().findChildFiles(juce::File::findFiles, false))
-        if (const auto n = r.getFileName(); !n.startsWith("eng") || n.startsWith("eng208j")) r.copyFileTo(dir.getChildFile(n));
+        if (const auto n = r.getFileName(); !n.startsWith("eng") || n.startsWith("eng208j")) r.copyFileTo(dir.getChildFile(n));  // v2.08J alone
     useRoms(f, dir);
     K2Processor p(false);
     p.prepareToPlay(48000, 480);
@@ -1702,20 +1702,27 @@ TEST(app_208j) {  // with only the v2.08J engine ROMs, it starts v2.08J, on setu
     CHECK(shows(p, "3rd World Order", 60));
 }
 
-TEST(app_os_buttons) {  // each OS button of Settings starts its OS, with the same setup ROM where it takes one
-    if (noRoms() || !bothRoms().getChildFile("eng354j_hi.bin").exists() || !bothRoms().getChildFile("eng208j_hi.bin").exists()) return;
+TEST(app_os_list) {  // each OS in the list of Settings starts, with the setup ROM now used where it takes one
+    for (const char* eng : {"eng354j", "eng354c", "eng301j", "eng208j", "eng207c", "eng207j"})
+        if (!bothRoms().getChildFile(juce::String(eng) + "_hi.bin").exists()) return;
+    if (noRoms()) return;
     Folder f;
     K2Processor p(false);
     p.prepareToPlay(48000, 480);
     Panel panel(p);
     CHECK(waitUntil([&] { return started(p); }, 300000) && p.os() == kNew);
-    for (const auto& [button, os] : {std::pair<const char*, const char*>{"3.54J", "3.54J-1.2TS"}, {"v2.08J", "2.08J"},
-                                     {"3.87J", "3.87J-1.2TS"}, {"v1.0C", "1.0C"}, {"3.87C", kNew}}) {
+    for (const auto& [item, os] : {std::pair<const char*, const char*>{"v3.54J", "3.54J-1.2TS"}, {"v2.08J", "2.08J"}, {"v3.54C", "3.54C-1.2TS"},
+                                   {"v3.01J", "3.01J-1.2TS"}, {"v2.07C", "2.07C-1.2TS"}, {"v2.07J", "2.07J-1.2TS"}, {"v3.87J", "3.87J-1.2TS"},
+                                   {"v1.0C", "1.0C"}, {"v3.87C", kNew}}) {
         panel.settingsPage().open();
-        bool clicked = false;
+        bool chosen = false;
         for (auto* c : panel.settingsPage().getChildren())
-            if (auto* b = dynamic_cast<juce::TextButton*>(c); b && b->getButtonText() == button && b->isEnabled()) b->onClick(), clicked = true;
-        CHECK(clicked && waitUntil([&] { return started(p) && p.os() == os; }, 300000));
+            if (auto* box = dynamic_cast<juce::ComboBox*>(c))
+                for (int i = 0; i < box->getNumItems(); ++i)
+                    if (box->getItemText(i) == item && box->isItemEnabled(box->getItemId(i)))
+                        box->setSelectedId(box->getItemId(i), juce::sendNotificationSync), chosen = true;
+        CHECK(chosen && waitUntil([&] { return started(p) && p.os() == os; }, 300000));
+        if (p.os() != os) std::printf("  %s: %s\n", item, p.os().toRawUTF8());
     }
 }
 
