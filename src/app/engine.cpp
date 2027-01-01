@@ -38,7 +38,8 @@ std::vector<uint8_t> Engine::factoryRam(const Roms& roms, std::string& err) {
     return m->ram();
 }
 
-std::unique_ptr<Engine> Engine::create(const Roms& roms, const std::vector<uint8_t>& ram, const std::vector<int16_t>& samples, std::string& err) {
+std::unique_ptr<Engine> Engine::create(const Roms& roms, const std::vector<uint8_t>& ram, const std::vector<int16_t>& samples, std::string& err,
+                                       bool live) {
     auto m = Machine::create(roms, err);
     if (!m) return nullptr;
     if (!m->setRam(ram)) {
@@ -50,9 +51,11 @@ std::unique_ptr<Engine> Engine::create(const Roms& roms, const std::vector<uint8
         return nullptr;
     }
     m->powerOn();
-    programPage(*m, 10);
-    m->run(500 * kMs);
-    for (uint8_t b; m->midiOut(b);) {}  // what it said while starting
+    if (!live) {
+        programPage(*m, 10);
+        m->run(500 * kMs);
+        for (uint8_t b; m->midiOut(b);) {}  // what it said while starting
+    }
     return std::unique_ptr<Engine>(new Engine(std::move(m)));
 }
 

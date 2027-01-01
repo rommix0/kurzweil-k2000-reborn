@@ -81,6 +81,10 @@ Unpack .zip files first.
 Press **Settings**, then **Choose the ROM folder**. A message names what is missing. The very first start sets up the
 memory and takes some seconds.
 
+The standalone app then starts the K2000 as it starts itself: the VAST logo with a trace running across it, then Program
+mode, about 3.5 seconds in all. Keys play from there. This happens at every start, change of OS and **Restart machine**.
+The VST3 and the Audio Unit start ready to play, without the picture.
+
 The VST3: copy the folder `K2000 Reborn.vst3` to `C:\Program Files\Common Files\VST3` (Linux: `~/.vst3`, macOS:
 `~/Library/Audio/Plug-Ins/VST3`) and let your DAW scan for plugins.
 

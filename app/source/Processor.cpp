@@ -510,7 +510,7 @@ void K2Processor::start(Memory memory) {
         return;
     }
     std::string err;
-    auto fresh = k2::app::Engine::create(roms, memory.ram, memory.samples, err);
+    auto fresh = k2::app::Engine::create(roms, memory.ram, memory.samples, err, standalone_);  // a DAW gets it ready at once
     if (!fresh) {
         message_ = juce::String(err);
         return;

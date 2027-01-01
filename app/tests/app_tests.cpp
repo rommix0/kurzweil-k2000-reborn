@@ -97,9 +97,18 @@ std::string screen(K2Processor& p) {
     p.withEngine([&](k2::app::Engine& e) { s = e.machine().screen(); });
     return s;
 }
-std::string chosen(K2Processor& p) { return screen(p).substr(3 * 41 + 20, 20); }  // the program's line on the page
-
 bool started(K2Processor& p) { return p.withEngine([](k2::app::Engine&) {}); }
+
+// The program's line on the page. The standalone app boots on the screen, so this first plays until the list is there
+// (at most 10 s): the page comes before its list.
+std::string chosen(K2Processor& p) {
+    const auto line = [&] { return screen(p).substr(3 * 41 + 20, 20); };
+    for (int i = 0; i < 100 && started(p); ++i) {
+        if (screen(p).find("ProgramMode") != std::string::npos && line() != std::string(20, ' ')) break;
+        play(p, 10);
+    }
+    return line();
+}
 
 juce::MidiMessage note(bool on, int key = 60) { return on ? juce::MidiMessage::noteOn(1, key, juce::uint8(100)) : juce::MidiMessage::noteOff(1, key); }
 
@@ -164,6 +173,8 @@ bool shows(K2Processor& p, const char* text, int seconds = 10) {
     std::printf("  no \"%s\":\n%s", text, screen(p).c_str());
     return false;
 }
+// Until the OS is in Program mode with its list: the standalone app boots on the screen, as the K2000 does.
+bool ready(K2Processor& p) { return waitUntil([&] { return started(p); }, 60000) && chosen(p) != std::string(20, ' '); }
 void toDrive(K2Processor& p, int clicks) {  // on the Disk page of v3.87C: 0 floppy, 1 and 2 SCSI 0 and 1
     press(p, Button::Disk);
     if (clicks) p.withEngine([&](k2::app::Engine& e) { e.post({k2::app::PanelEvent::Wheel, 0, int16_t(clicks)}); });
@@ -468,6 +479,21 @@ TEST(app_daw_clock) {
     CHECK(page[0] == page[1] && !page[0].empty());
 }
 
+// The standalone app shows the K2000's own start: the VAST logo and the version. A DAW's plug-in starts ready to play.
+TEST(app_standalone_boots_on_screen) {
+    if (noRoms()) return;
+    Folder f;
+    K2Processor app(true), plugin(false);
+    for (auto* p : {&app, &plugin}) {
+        p->prepareToPlay(48000, 480);
+        CHECK(waitUntil([&] { return started(*p); }, 60000));
+    }
+    CHECK(screen(plugin).find("ProgramMode") != std::string::npos);
+    CHECK(screen(app).find("ProgramMode") == std::string::npos);
+    CHECK(shows(app, "Version 3.87"));
+    CHECK(ready(app));
+}
+
 TEST(app_memory_file) {
     if (noRoms()) return;
     Folder f;
@@ -475,6 +501,7 @@ TEST(app_memory_file) {
     {
         K2Processor p(true);
         p.prepareToPlay(48000, 480);
+        CHECK(ready(p));  // a program change while it starts is lost, as on the K2000
         play(p, 150, {{0, juce::MidiMessage::programChange(1, 84)}});
         CHECK(memoryIn(stateOf(p)).isEmpty());  // the file is its place
         CHECK(!file.exists());
@@ -515,6 +542,7 @@ TEST(app_erase_without_factory_file) {  // it is made again first; meanwhile the
     {
         K2Processor p(true);
         p.prepareToPlay(48000, 480);
+        CHECK(ready(p));  // a program change while it starts is lost, as on the K2000
         play(p, 150, {{0, juce::MidiMessage::programChange(1, 84)}});
     }
     f.dir.getChildFile("factory-3.87C-1.2TS.nv").deleteFile();
@@ -556,6 +584,7 @@ TEST(app_second_window) {
     {
         K2Processor p(true);
         p.prepareToPlay(48000, 480);
+        CHECK(ready(p));  // a program change while it starts is lost, as on the K2000
         play(p, 150, {{0, juce::MidiMessage::programChange(1, 84)}});
         for (int i = 0; i < 30; ++i) p.timerCallback();  // a minute
         CHECK(file.exists());
@@ -565,6 +594,7 @@ TEST(app_second_window) {
                 q.prepareToPlay(48000, 480);
                 CHECK(started(q) && q.message().contains("already open"));
                 q.eraseMemory();
+                CHECK(ready(q));
                 play(q, 150, {{0, juce::MidiMessage::programChange(1, 5)}});
                 CHECK_EQ(std::atoi(chosen(q).c_str()), 5);
                 CHECK(file.exists());
@@ -1493,6 +1523,7 @@ TEST(app_missing_expansion) {
     const juce::String lacks = "Some programs above 199 are silent or incomplete without RM-1 Orchestral (rm1_1 to rm1_4 in the guide).";
     const auto loudest = [](K2Processor& p) {  // 909 is all Orchestral
         using M = juce::MidiMessage;
+        CHECK(ready(p));
         play(p, 100, {{0, M::controllerEvent(1, 0, 9)}, {0, M::controllerEvent(1, 32, 9)}, {0, M::programChange(1, 9)}});
         float peak = 0;
         for (float x : play(p, 100, {{0, M::noteOn(1, 60, juce::uint8(120))}})) peak = std::max(peak, std::abs(x));
@@ -1552,7 +1583,7 @@ TEST(app_memory_of_1_1_0) {
     if (noRoms()) return;
     Folder f;
     juce::String err;
-    const auto number = [](K2Processor& p) { return std::atoi(chosen(p).c_str()); };
+    const auto number = [](K2Processor& p) { return ready(p) ? std::atoi(chosen(p).c_str()) : -1; };
     const auto choose = [](K2Processor& p, int n) { play(p, 150, {{0, juce::MidiMessage::programChange(1, n)}}); };
     juce::MemoryBlock project;
     std::vector<uint8_t> mine;
@@ -1629,7 +1660,7 @@ TEST(app_update_keeps_the_setup_rom) {
     useRoms(f, all);
     const auto opens = [](K2Processor& p, const char* os, int program) {
         p.prepareToPlay(48000, 480);
-        return waitUntil([&] { return started(p); }, 60000) && p.os() == os && std::atoi(chosen(p).c_str()) == program && p.message().isEmpty();
+        return ready(p) && p.os() == os && std::atoi(chosen(p).c_str()) == program && p.message().isEmpty();
     };
     std::vector<uint8_t> mine;
     juce::MemoryBlock project;
@@ -2095,6 +2126,7 @@ TEST(app_samples_in_project) {
     for (bool standalone : {false, true}) {
         K2Processor p(standalone);
         p.prepareToPlay(48000, 480);
+        CHECK(ready(p));
         play(p, 50);
         CHECK(samplesIn(stateOf(p)).isEmpty());
         CHECK(p.drives().insertFiles({a}, err));
@@ -2134,6 +2166,7 @@ TEST(app_samples_in_project) {
     }
     K2Processor q(true);  // from the files
     q.prepareToPlay(48000, 480);
+    CHECK(ready(q));
     CHECK(q.message().isEmpty() && std::abs(sound(q) / before - 1) < .02f);
     const auto kept = f.dir.getChildFile("samples-3.87C-1.2TS.nv");
     const auto time = kept.getLastModificationTime();
