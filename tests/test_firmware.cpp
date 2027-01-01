@@ -7,6 +7,7 @@
 #include "check.h"
 #include "app/engine.h"
 #include "app/image.h"
+#include "app/program_view.h"
 #include "k2_firmware.h"
 #include "sample_file.h"
 
@@ -763,4 +764,29 @@ TEST(fw387_samples_while_playing) {
     tap(Button::Program, 1000);
     CHECK(s.wait("ProgramMode", 20));
     CHECK(peak > .1 && peak < 24);
+}
+
+// The read-only program view asks the OS for the selected program over SysEx, as KurzFiler does.
+TEST(fw_sysex_reads_program) {
+    auto m = running();
+    if (!m) return;
+    uint8_t b;
+    while (m->midiOut(b)) {}
+    const auto ask = k2::app::programRequest(selected(*m));
+    CHECK(m->midi(ask.data(), int(ask.size())));
+    m->run(1500 * kMs);
+    std::vector<uint8_t> got;
+    while (m->midiOut(b)) got.push_back(b);
+    CHECK(k2::app::isProgramAnswer(got.data(), got.size()));
+    const std::string text = k2::app::describeProgram(got.data(), got.size());
+    std::printf("%s", text.c_str());
+    CHECK(text.find("Program 1  Sweeper  (3 layers)") == 0);
+    CHECK(text.find("Keymap 6 Ensemble Strings") != std::string::npos);  // as the KeyMap Info box shows
+    CHECK(text.find("Layer 3") != std::string::npos && text.find("Layer 4") == std::string::npos);
+    got[got.size() - 2] ^= 1;
+    CHECK(k2::app::describeProgram(got.data(), got.size()) == "The program came with a wrong checksum.");
+    const auto none = k2::app::programRequest(555);  // nothing there in factory memory: no answer at all
+    m->midi(none.data(), int(none.size()));
+    m->run(1500 * kMs);
+    CHECK(!m->midiOut(b));
 }

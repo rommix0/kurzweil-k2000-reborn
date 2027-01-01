@@ -111,6 +111,9 @@ allow it: your ROM files or disks are there.
 - The computer's Down and Up arrow keys are the plus and minus buttons: in Program mode the next and the previous program.
   Held, they repeat as the real buttons do. Click the panel first if the keys go elsewhere; a DAW may keep them for itself.
 - **Keyboard** hides the keys, sliders, wheels and pedals, and shows them again. The drives stay, under the buttons.
+- **Prog Info** shows the program selected on the Program page, read only: its effect, and for each layer the keys,
+  velocities, keymap, pitch, algorithm and output. The app asks the OS for it over SysEx, about once a second, so the page
+  follows when the arrow keys choose another program. A program of many layers takes a few seconds to come.
 - Drag a corner to change the size.
 
 **Settings** has these choices:

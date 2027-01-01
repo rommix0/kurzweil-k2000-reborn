@@ -28,7 +28,7 @@ constexpr PanelItem kItems[] = {
     {"5", 1068, 96, 38, 18}, {"6", 1126, 96, 38, 18}, {"7", 1010, 136, 38, 18}, {"8", 1068, 136, 38, 18},
     {"9", 1126, 136, 38, 18}, {"plusminus", 1010, 176, 38, 18}, {"0", 1068, 176, 38, 18},
     {"clear", 1126, 176, 38, 18}, {"cancel", 1010, 222, 56, 20}, {"enter", 1108, 222, 56, 20},
-    {"hideKeyboard", 1006, 276, 74, 18}, {"settings", 1090, 276, 74, 18}, {"volume", 20, 330, 32, 20}, {"dataSlider", 66, 490, 32, 20},
+    {"programInfo", 922, 276, 74, 18}, {"hideKeyboard", 1006, 276, 74, 18}, {"settings", 1090, 276, 74, 18}, {"volume", 20, 330, 32, 20}, {"dataSlider", 66, 490, 32, 20},
     {"pitchWheel", 112, 406, 24, 28}, {"modWheel", 150, 476, 24, 28}, {"pressure", 188, 490, 32, 20}, {"controlPedal", 234, 490, 32, 20},
     {"footSwitch1", 282, 362, 44, 22}, {"footSwitch2", 282, 420, 44, 22},
     {"floppy", 390, 530, 220, 20}, {"scsi0", 662, 530, 230, 20}, {"scsi1", 944, 530, 230, 20},
@@ -45,7 +45,7 @@ constexpr Label kLabels[] = {
     {"8", 1087, 149, Bold}, {"VWX", 1087, 166, Second}, {"9", 1145, 149, Bold}, {"YZ", 1145, 166, Second},
     {"+/\xe2\x88\x92", 1029, 189, Bold}, {"UPPER/lower", 1029, 206, Second}, {"0", 1087, 189, Bold},
     {"0-9", 1087, 206, Second}, {"CLR", 1145, 189, Bold}, {"Space", 1145, 206, Second}, {"Cancel", 1038, 236.5f, Main},
-    {"Enter", 1136, 236.5f, Main}, {"Keyboard", 1043, 289.5f, Main}, {"Settings", 1127, 289.5f, Main}, {"Volume", 36, 532, Main},
+    {"Enter", 1136, 236.5f, Main}, {"Prog Info", 959, 289.5f, Main}, {"Keyboard", 1043, 289.5f, Main}, {"Settings", 1127, 289.5f, Main}, {"Volume", 36, 532, Main},
     {"Data", 82, 532, Main}, {"Pitch", 124, 532, Main}, {"Mod", 162, 532, Main}, {"Pressure", 204, 532, Main}, {"Pedal", 250, 532, Main},
     {"1", 304, 377, Bold}, {"2", 304, 435, Bold}, {"Switch", 304, 356, Main}, {"Pedals", 304, 532, Main},
     {"Floppy", 367, 544, Main}, {"SCSI 0", 639, 544, Main}, {"SCSI 1", 921, 544, Main}, {"MIDI", 792, 196, Main},
@@ -127,14 +127,15 @@ const std::vector<PanelItem>& Panel::items() {
     return all;
 }
 
-Panel::Panel(K2Processor& p) : AudioProcessorEditor(p), processor_(p), settings_(p) {
+Panel::Panel(K2Processor& p) : AudioProcessorEditor(p), processor_(p), settings_(p), program_(p) {
     post = [this](const k2::app::PanelEvent& e) { processor_.withEngine([&](k2::app::Engine& engine) { engine.post(e); }); };
     setOpaque(true);
     addChildComponent(settings_);
+    addChildComponent(program_);
     setResizable(true, true);
     hidden_ = p.settings().getBoolValue("hideKeyboard");
     fit(juce::jlimit(int(kWidth * .6f), int(kWidth * 2), p.settings().getIntValue("panelWidth", int(kWidth))));
-    settings_.onVisibility = [this] {
+    settings_.onVisibility = program_.onVisibility = [this] {
         letGoOfArrow();
         fit(getWidth());
     };
@@ -371,8 +372,10 @@ void Panel::paintDrawing(juce::Graphics& g) {
 }
 
 void Panel::resized() {
-    settings_.setBounds(0, 0, int(kWidth), int(kHeight));
-    settings_.setTransform(juce::AffineTransform::scale(float(getWidth()) / kWidth));
+    for (juce::Component* page : {(juce::Component*)&settings_, (juce::Component*)&program_}) {
+        page->setBounds(0, 0, int(kWidth), int(kHeight));
+        page->setTransform(juce::AffineTransform::scale(float(getWidth()) / kWidth));
+    }
 }
 
 void Panel::playKey(juce::Point<float> p) {
@@ -423,6 +426,8 @@ void Panel::mouseDown(const juce::MouseEvent& e) {
     if (!hit) return;
     if (is(*hit, "settings")) {
         settings_.open();
+    } else if (is(*hit, "programInfo")) {
+        program_.setVisible(true);
     } else if (is(*hit, "hideKeyboard")) {
         auto& s = processor_.settings();
         processor_.reloadSettings();

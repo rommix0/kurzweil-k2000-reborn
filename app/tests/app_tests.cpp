@@ -816,6 +816,44 @@ float brightness(const juce::Image& image, juce::Rectangle<int> r) {
 
 }  // namespace
 
+// The program view asks the OS over SysEx and shows the program selected on the Program page, and follows it.
+TEST(app_program_page) {
+    if (noRoms()) return;
+    Folder f;
+    K2Processor p(false);
+    p.prepareToPlay(48000, 480);
+    CHECK(ready(p));
+    std::atomic<bool> stop{false};
+    std::thread audio([&] { while (!stop) play(p, 10); });
+    Panel panel(p);
+    Mouse m(panel);
+    m.down(middle("programInfo"));
+    m.up();
+    auto& page = panel.programPage();
+    CHECK(page.isVisible());
+    const auto shows = [&](const juce::String& text) {
+        return waitUntil([&] {
+            page.timerCallback();
+            return page.text().startsWith(text);
+        }, 10000);
+    };
+    const auto number = [&] { return juce::String(std::atoi(chosen(p).c_str())); };
+    CHECK(shows("Program " + number() + " "));
+    CHECK(page.text().contains("Layer 1   keys"));
+    p.withEngine([](k2::app::Engine& e) { e.post({k2::app::PanelEvent::Button, uint8_t(k2::Button::Plus), 1}); });
+    juce::Thread::sleep(100);
+    p.withEngine([](k2::app::Engine& e) { e.post({k2::app::PanelEvent::Button, uint8_t(k2::Button::Plus), 0}); });
+    juce::Thread::sleep(500);
+    CHECK(shows("Program " + number() + " "));
+    const auto dir = juce::File::getCurrentWorkingDirectory().getChildFile("build-app/panels");
+    dir.createDirectory();
+    juce::MemoryOutputStream png;
+    juce::PNGImageFormat().writeImageToStream(painted(panel), png);
+    dir.getChildFile("program.png").replaceWithData(png.getData(), png.getDataSize());
+    stop = true;
+    audio.join();
+}
+
 TEST(app_panel_buttons) {
     Folder f(false);
     K2Processor p(false);

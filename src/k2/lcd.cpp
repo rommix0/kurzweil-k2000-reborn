@@ -50,10 +50,7 @@ uint8_t Lcd::readData() { return auto_ == 'r' ? at(address_++) : read_; }
 
 std::string Lcd::line(int row) const {
     std::string s(40, ' ');
-    for (int x = 0; x < 40; ++x) {
-        const uint8_t c = at(uint32_t(textHome_ + row * textColumns_ + x));
-        s[size_t(x)] = c < 0x5F ? char(c + 0x20) : '?';
-    }
+    for (int x = 0; x < 40; ++x) s[size_t(x)] = character(row, x);
     return s;
 }
 

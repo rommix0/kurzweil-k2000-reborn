@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- A program view, read only: the Prog Info button beside Keyboard shows the program selected on the Program page, with its
+  effect, and for each layer the keys, the velocities, the keymap, the pitch, the algorithm with its DSP functions, and the
+  output. The app asks the K2000's OS for the program over SysEx, as an editor on a real K2000 would, and asks again a second
+  after each answer, so the page follows the program changes. The answer doesn't go to MIDI Out. The names of the functions,
+  keymaps and effects come from KurzFiler.
 - A MIDI light under the arrow buttons blinks when MIDI comes in, from the host or a MIDI port. MIDI clock and active
   sensing, which some keyboards send all the time, leave it dark.
 - Less CPU, the same sound: the sample chip reads the 16 words around a voice's place in one plain loop when none of them wraps,

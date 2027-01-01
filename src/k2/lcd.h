@@ -16,6 +16,10 @@ public:
     void writeData(uint8_t v);
     uint8_t readData();
     std::string line(int row) const;  // text row 0..7 as 40 ASCII characters
+    char character(int row, int x) const {  // one of them, for the audio thread
+        const uint8_t c = at(uint32_t(textHome_ + row * textColumns_ + x));
+        return c < 0x5F ? char(c + 0x20) : '?';
+    }
     bool pixel(int x, int y) const;
     static constexpr int kPictureSize = 240 * 64 / 8;
     void picture(uint8_t* out) const;  // every pixel, row by row, bit 7 left

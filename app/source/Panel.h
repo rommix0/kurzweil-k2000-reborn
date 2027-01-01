@@ -7,7 +7,7 @@
 #include "Settings.h"
 
 struct PanelItem {
-    const char* id;  // a name of src/k2/buttons.h, a parameter, "settings", or a drive
+    const char* id;  // a name of src/k2/buttons.h, a parameter, "settings", "programInfo", or a drive
     float x, y, w, h;
     juce::Rectangle<float> area() const { return {x, y, w, h}; }
 };
@@ -24,6 +24,7 @@ public:
     static juce::Rectangle<float> wheel() { return {880, 62, 100, 100}; }
     std::function<void(const k2::app::PanelEvent&)> post;  // to the engine; the checks listen here
     SettingsPage& settingsPage() { return settings_; }
+    ProgramPage& programPage() { return program_; }
     void timerCallback() override;
 
     void paint(juce::Graphics&) override;
@@ -42,7 +43,7 @@ public:
 private:
     // Without the keyboard this strip of the drawing is left out, and what is below it moves up.
     static constexpr float kCutTop = 310, kCutEnd = 522;
-    bool cut() const { return hidden_ && !settings_.isVisible(); }  // the settings page needs the whole height
+    bool cut() const { return hidden_ && !settings_.isVisible() && !program_.isVisible(); }  // the pages need the whole height
     float height() const { return cut() ? kHeight - (kCutEnd - kCutTop) : kHeight; }
     void fit(int width);  // the window's shape to that
     juce::Point<float> at(const juce::MouseEvent& e) const { return e.position / (float(getWidth()) / kWidth); }
@@ -64,6 +65,7 @@ private:
     K2Processor& processor_;
     juce::SharedResourcePointer<Lettering> letters_;
     SettingsPage settings_;
+    ProgramPage program_;
     k2::app::Picture picture_;
     juce::Image image_;
     bool dark_ = false;  // the display: light on blue

@@ -107,6 +107,42 @@ void Engine::tick() {
             panel.control(Control(i), v);
         }
     if (n % 10 == 0) show();
+    if (asked_.load(std::memory_order_relaxed) && !answered_.load(std::memory_order_acquire)) {
+        asked_.store(false, std::memory_order_relaxed);
+        const int id = selectedProgram();
+        const auto ask = programRequest(std::max(id, 0));
+        if (id < 0 || !machine_->midi(ask.data(), int(ask.size()))) keep(nullptr, 0);
+        else waiting_ = true, waitEnd_ = frames_ + 8 * 48000;
+    }
+    if (waiting_ && frames_ > waitEnd_) waiting_ = false;
+}
+
+int Engine::selectedProgram() const {
+    const Lcd& lcd = machine_->lcd;
+    static constexpr char kPage[] = "ProgramMode";
+    for (int x = 0; x < 11; ++x)
+        if (lcd.character(0, x) != kPage[x]) return -1;
+    int id = -1;  // the selected one is on the fourth line, at column 20
+    for (int x = 20; x < 24; ++x) {
+        const char c = lcd.character(3, x);
+        if (c >= '0' && c <= '9') id = std::max(id, 0) * 10 + (c - '0');
+        else if (id >= 0 || c != ' ') break;
+    }
+    return id;
+}
+
+void Engine::keep(const uint8_t* data, int size) {
+    std::copy(data, data + size, answer_.begin());
+    answerSize_ = size_t(size);
+    waiting_ = false;
+    answered_.store(true, std::memory_order_release);
+}
+
+bool Engine::answer(std::vector<uint8_t>& message) {
+    if (!answered_.load(std::memory_order_acquire)) return false;
+    message.assign(answer_.begin(), answer_.begin() + std::ptrdiff_t(answerSize_));
+    answered_.store(false, std::memory_order_release);
+    return true;
 }
 
 void Engine::show() {

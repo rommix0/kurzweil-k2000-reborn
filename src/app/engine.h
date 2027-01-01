@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "app/midi_split.h"
+#include "app/program_view.h"
 #include "app/resampler.h"
 #include "app/spsc_ring.h"
 #include "k2/machine.h"
@@ -45,6 +46,11 @@ public:
     bool post(const PanelEvent& e) { return events_.push(e); }  // false when 256 wait
     void set(Control c, int value) { want_[size_t(c)].store(value, std::memory_order_relaxed); }  // the last one counts
     bool picture(Picture& p, bool any = false);  // the newest; false when it is the one of the last call, unless any will do
+    // The program view: asks the OS over SysEx for the program selected on the Program page. Its answer, a WRITE or
+    // DNAK message, comes to answer() and not to MIDI Out; an empty one when the Program page isn't showing.
+    // A program that isn't there gets no answer at all.
+    void askProgram() { asked_.store(true, std::memory_order_relaxed); }
+    bool answer(std::vector<uint8_t>& message);  // false: none yet
 
     // Audio thread:
     bool midi(const uint8_t* data, int size) { return machine_->midi(data, size); }  // enters before the next frame rendered
@@ -53,7 +59,10 @@ public:
     void setVolume(float position, float boost = 1);
     template <class F> void midiOut(F&& message) {  // after each render(): (frame in it, data, size)
         for (int i = 0; i < sentCount_; ++i)
-            split_.feed(sent_[size_t(i)].byte, [&](const uint8_t* data, int size) { message(sent_[size_t(i)].frame, data, size); });
+            split_.feed(sent_[size_t(i)].byte, [&](const uint8_t* data, int size) {
+                if (waiting_ && isProgramAnswer(data, size_t(size))) return keep(data, size);
+                message(sent_[size_t(i)].frame, data, size);
+            });
         sentCount_ = 0;
     }
 
@@ -64,6 +73,8 @@ private:
     explicit Engine(std::unique_ptr<Machine> m);
     void tick();  // every kTick machine frames: panel events, controls, pictures
     void show();  // a new picture, when it has changed
+    int selectedProgram() const;  // on the Program page; -1 when it isn't showing
+    void keep(const uint8_t* data, int size);  // the answer to askProgram()
 
     std::unique_ptr<Machine> machine_;
     std::unique_ptr<Resampler> resampler_;
@@ -90,6 +101,12 @@ private:
     std::array<Sent, 4096> sent_;
     int sentCount_ = 0;
     MidiSplit split_;
+
+    std::atomic<bool> asked_{false}, answered_{false};  // answered_: answer_ is ready and the audio thread leaves it alone
+    bool waiting_ = false;  // until the answer, or 8 s: then a READ from outside gets its answer at MIDI Out
+    uint64_t waitEnd_ = 0;  // in frames_
+    std::vector<uint8_t> answer_ = std::vector<uint8_t>(MidiSplit::kLongest);
+    size_t answerSize_ = 0;
 };
 
 }  // namespace k2::app

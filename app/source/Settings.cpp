@@ -1,6 +1,7 @@
 #include "Settings.h"
 
 #include "Processor.h"
+#include "app/program_view.h"
 #include "app/rom_id.h"
 
 SettingsPage::SettingsPage(K2Processor& p) : processor_(p) {
@@ -177,4 +178,73 @@ void SettingsPage::paint(juce::Graphics& g) {
          "Disks: click a drive below the keyboard, or drop files on the window; then load on the Disk page.", 80, 390, 15, 0xfff2eddc);
     line("K2000 Reborn " K2_VERSION ". Copyright (C) 2026 Anthony C. Bartman. Free software under the AGPLv3, without any warranty. "
          "Not affiliated with Kurzweil or Young Chang.", 80, 450, 14, 0xff9aa0aa);
+}
+
+ProgramPage::ProgramPage(K2Processor& p) : processor_(p) {
+    setLookAndFeel(&look_);
+    addAndMakeVisible(view_);
+    addAndMakeVisible(close_);
+    view_.setMultiLine(true);
+    view_.setReadOnly(true);
+    view_.setScrollbarsShown(true);
+    view_.setCaretVisible(false);
+    view_.setWantsKeyboardFocus(false);  // the arrow keys still choose the program
+    view_.setFont(juce::Font(juce::FontOptions(juce::Font::getDefaultMonospacedFontName(), 16, juce::Font::plain)));
+    view_.setColour(juce::TextEditor::backgroundColourId, juce::Colour(0xff14171b));
+    view_.setColour(juce::TextEditor::textColourId, juce::Colour(0xfff2eddc));
+    view_.setColour(juce::TextEditor::outlineColourId, juce::Colours::transparentBlack);
+    close_.onClick = [this] { setVisible(false); };
+}
+
+ProgramPage::~ProgramPage() { setLookAndFeel(nullptr); }
+
+void ProgramPage::visibilityChanged() {
+    if (isVisible()) {
+        view_.setText("Asking the K2000...", false);
+        ask();
+        startTimerHz(10);
+    } else stopTimer();
+    if (onVisibility) onVisibility();
+}
+
+void ProgramPage::ask() {
+    std::vector<uint8_t> old;
+    asking_ = processor_.withEngine([&](k2::app::Engine& e) {
+        e.answer(old);  // one that came after the page was closed
+        e.askProgram();
+    });
+    since_ = juce::Time::getMillisecondCounter();
+    if (!asking_) view_.setText("The K2000 isn't running.", false);
+}
+
+void ProgramPage::timerCallback() {
+    const juce::uint32 waited = juce::Time::getMillisecondCounter() - since_;
+    if (!asking_) {
+        if (waited > 1000) ask();
+        return;
+    }
+    std::vector<uint8_t> m;
+    bool got = false;
+    processor_.withEngine([&](k2::app::Engine& e) { got = e.answer(m); });
+    if (!got && waited < 8000) return;  // a program of 32 layers takes about 5 s over MIDI
+    const juce::String text = !got ? juce::String("The K2000 did not send the program.")
+                              : m.empty() ? juce::String("Press Program on the panel: this page shows the program selected there.")
+                                          : juce::String(k2::app::describeProgram(m.data(), m.size()));
+    if (text != view_.getText()) view_.setText(text, false);
+    asking_ = false;
+    since_ = juce::Time::getMillisecondCounter();
+}
+
+void ProgramPage::resized() {
+    view_.setBounds(80, 100, 1040, 380);
+    close_.setBounds(1000, 490, 120, 32);
+}
+
+void ProgramPage::paint(juce::Graphics& g) {
+    g.fillAll(juce::Colour(processor_.settings().getBoolValue("indigo") ? 0xf81f2446 : 0xf8202328));
+    g.setColour(juce::Colour(0xfff2eddc));
+    look_.letters->draw(g, "Program", 80, 74, 28, false);
+    g.setFont(look_.letters->regular(15));
+    g.drawText("Read only, from the K2000 over SysEx. It follows the program chosen on the Program page.", 80, 490, 900, 32,
+               juce::Justification::centredLeft);
 }
