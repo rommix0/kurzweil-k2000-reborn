@@ -57,6 +57,10 @@ juce::StringArray missingFor(const std::map<juce::String, Bytes>& found, const j
     juce::StringArray missing;
     for (const char* name : k2::app::kRomNames)
         if (k2::app::romNeeded(name, os.toStdString()) && !found.count(name)) missing.add(name);
+    // v2.08J finds nothing in "K2000 + ROM", the 512 KB su. ponytail: findRoms keeps one su pair, the largest, so v2.08J
+    // is missing while that one is in the folder even with v1.2TS beside it; keep both sizes if anyone has both.
+    const auto su = found.find("su_hi");
+    if (os == "2.08J" && su != found.end() && su->second.size() == 0x80000) missing.addIfNotAlreadyThere("su_hi");
     return missing;
 }
 
@@ -246,7 +250,7 @@ void K2Processor::look(const Found& found) {
 void K2Processor::adoptOld() {
     auto owner = settings_.getValue("memory387");
     if (!there_.contains(owner)) owner = there_[0];  // as those versions chose
-    if (owner == "1.0C") return;  // no v3.87C yet
+    if (!owner.startsWith("3.87")) return;  // no v3.87C yet
     if (first_ && settings_.getValue("memory387").isEmpty() && file("memory", kOldName).exists()) {
         settings_.setValue("memory387", owner);  // stays with it when more setup ROMs come
         if (wantedOs_.isEmpty()) wantedOs_ = kOldName;
@@ -468,7 +472,7 @@ void K2Processor::start(Memory memory) {
     k2::Roms roms;
     for (const auto& [name, data] : found)
         if (auto* slot = k2::app::romSlot(roms, name.toStdString(), os.toStdString())) *slot = data;
-    roms.janis = os.startsWith("3.87J");
+    roms.janis = os.startsWith("3.87J") || os == "2.08J";
     if (os == "1.0C") {  // needs none, but takes the first pair that it can read: it finds nothing in the 512 KB ones
         roms.setupHi = roms.setupLo = {};
         for (const char* setup : {"su1", "su3", "su", "su6"}) {

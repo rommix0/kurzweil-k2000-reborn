@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- OS v2.08J runs (its chips are labelled V2.0J), with setup ROM v1.2TS: Settings has an **OS v2.08J** button next to
+  **OS v1.0C**. Like v3.87J it was written for the later sample chip. It finds no programs in the later or 512 KB setup
+  ROMs. `tools/get_roms.py` takes it from the `k2j-k2rj_eng_*__v2.0j_*` dumps.
 - The computer's arrow keys change the program, as the Alpha Wheel does: Down is the panel's plus button (the next
   program), Up its minus (the one before). They repeat when held.
 - OS v3.87J runs, with every setup ROM: Settings has 3.87C and 3.87J buttons next to the setup ROMs, and each pair has a memory

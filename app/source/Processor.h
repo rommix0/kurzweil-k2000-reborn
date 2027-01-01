@@ -19,8 +19,9 @@
 
 // v3.87C once for each setup ROM, in the order in which version 1.2.0 and older chose. Now v1.2TS is the default (Processor.cpp).
 // v3.87J, for the later sample chip (Janis), follows in the same order: kOsVersions[i + kJ] is kOsVersions[i] on v3.87J.
+// Last the older v2.08J, also for Janis, with setup ROM v1.2TS only.
 inline constexpr const char* kOsVersions[] = {"3.87C-VX", "3.87C-1.0", "3.87C-1.2TS", "3.87C-6.0", "3.87C-4.0", "3.87C-3.0", "1.0C",
-                                              "3.87J-VX", "3.87J-1.0", "3.87J-1.2TS", "3.87J-6.0", "3.87J-4.0", "3.87J-3.0"};
+                                              "3.87J-VX", "3.87J-1.0", "3.87J-1.2TS", "3.87J-6.0", "3.87J-4.0", "3.87J-3.0", "2.08J"};
 inline constexpr size_t kJ = 7;
 inline constexpr const char* kOldName = "3.87C";  // up to version 1.1.0, whatever the setup ROM: one memory for v3.87C
 

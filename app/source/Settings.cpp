@@ -23,10 +23,10 @@ SettingsPage::SettingsPage(K2Processor& p) : processor_(p) {
     close_.onClick = [this] { setVisible(false); };
     for (size_t i = 0; i < os_.size(); ++i) {
         addAndMakeVisible(os_[i]);
-        os_[i].setButtonText(std::array{"VP + ROM", "v1.0", "K2000 + ROM", "v6.0", "v4.0", "v3.0", "OS v1.0C"}[i]);
+        os_[i].setButtonText(std::array{"VP + ROM", "v1.0", "K2000 + ROM", "v6.0", "v4.0", "v3.0", "OS v1.0C", "OS v2.08J"}[i]);
         os_[i].setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xff3f74b5));
         os_[i].onClick = [this, i] {
-            processor_.setOs(kOsVersions[i + (i < kJ - 1 && onJ() ? kJ : 0)]);
+            processor_.setOs(osOf(i));
             setVisible(false);
         };
     }
@@ -100,9 +100,8 @@ void SettingsPage::open() {
     const bool on = processor_.withEngine([](k2::app::Engine&) {});
     restart_.setEnabled(on);
     erase_.setEnabled(on);
-    const size_t shown = onJ() ? kJ : 0;
     for (size_t i = 0; i < os_.size(); ++i) {
-        const char* os = kOsVersions[i + (i < kJ - 1 ? shown : 0)];
+        const char* os = osOf(i);
         os_[i].setEnabled(on && processor_.hasOs(os));
         os_[i].setToggleState(processor_.os() == os, juce::dontSendNotification);
     }
@@ -119,6 +118,10 @@ void SettingsPage::open() {
 
 bool SettingsPage::onJ() const { return processor_.os().startsWith("3.87J"); }
 
+const char* SettingsPage::osOf(size_t button) const {
+    return kOsVersions[button == kJ ? 2 * kJ - 1 : button + (button < kJ - 1 && onJ() ? kJ : 0)];
+}
+
 void SettingsPage::chooseFolder() {
     chooser_ = std::make_unique<juce::FileChooser>("The folder with the K2000's ROM files", processor_.romFolder());
     chooser_->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectDirectories, [this](const juce::FileChooser& c) {
@@ -131,7 +134,7 @@ void SettingsPage::chooseFolder() {
 
 void SettingsPage::resized() {
     folder_.setBounds(80, 100, 220, 32);
-    for (size_t i = 0; i < os_.size(); ++i) os_[i].setBounds(std::array{218, 321, 218, 519, 453, 387, 321}[i], std::array{248, 210, 210, 210, 210, 210, 248}[i], std::array{97, 60, 97, 60, 60, 60, 85}[i], 32);
+    for (size_t i = 0; i < os_.size(); ++i) os_[i].setBounds(std::array{218, 321, 218, 519, 453, 387, 321, 412}[i], std::array{248, 210, 210, 210, 210, 210, 248, 248}[i], std::array{97, 60, 97, 60, 60, 60, 85, 90}[i], 32);
     for (size_t e = 0; e < engines_.size(); ++e) engines_[e].setBounds(106 + 56 * int(e), 210, 52, 32);
     for (size_t i = 0; i < looks_.size(); ++i) looks_[i].setBounds(740 + 95 * int(i), 210, 85, 32);
     for (size_t i = 0; i < boosts_.size(); ++i) boosts_[i].setBounds(740 + 95 * int(i), 255, 85, 32);
@@ -151,7 +154,7 @@ void SettingsPage::paint(juce::Graphics& g) {
     const auto folder = processor_.romFolder();
     g.setColour(juce::Colour(0xfff2eddc));
     look_.letters->draw(g, "Settings", 80, 74, 28, false);
-    line(folder == juce::File() ? "None chosen yet. The files of one OS version are enough, v3.87C, v3.87J or v1.0C; their names don't matter." : folder.getFullPathName(), 80, 142, 15, 0xfff2eddc);
+    line(folder == juce::File() ? "None chosen yet. The files of one OS version are enough, v3.87C, v3.87J, v2.08J or v1.0C; their names don't matter." : folder.getFullPathName(), 80, 142, 15, 0xfff2eddc);
     if (error_.isNotEmpty()) line(error_, 80, 170, 15, 0xffffc060);
     else {
         const auto silent = processor_.missingSamples();

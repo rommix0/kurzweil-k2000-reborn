@@ -1687,6 +1687,20 @@ TEST(app_first_start_changes_os) {
     CHECK(waitUntil([&] { return started(p); }, 300000) && p.os() == kNew && p.message().isEmpty());
 }
 
+TEST(app_208j) {  // with only the v2.08J engine ROMs, it starts v2.08J, on setup ROM v1.2TS
+    if (noRoms() || !bothRoms().getChildFile("eng208j_hi.bin").exists()) return;
+    Folder f;
+    const auto dir = f.dir.getChildFile("roms 2.08J");
+    dir.createDirectory();
+    for (const auto& r : bothRoms().findChildFiles(juce::File::findFiles, false))
+        if (!r.getFileName().startsWith("eng_") && !r.getFileName().startsWith("eng387")) r.copyFileTo(dir.getChildFile(r.getFileName()));
+    useRoms(f, dir);
+    K2Processor p(false);
+    p.prepareToPlay(48000, 480);
+    CHECK(waitUntil([&] { return started(p); }, 300000) && p.os() == "2.08J" && p.hasOs("2.08J") && !p.hasOs("3.87J-1.2TS"));
+    CHECK(shows(p, "3rd World Order", 60));
+}
+
 TEST(app_rom_folder_changes) {  // while it runs: nothing is lost, and what is new can be chosen
     if (noRoms()) return;
     Folder f;

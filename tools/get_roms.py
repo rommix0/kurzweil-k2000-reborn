@@ -68,6 +68,9 @@ if (src / "Kurzweil K2000 (v3.87J) OS Firmware ROMs.zip").is_file():  # OS v3.87
     files["eng387j_hi"], files["eng387j_lo"] = unzip("Kurzweil K2000 (v3.87J) OS Firmware ROMs.zip",
                                                      "Kurzweil K2000 V3.87J (English) - High.bin", "Kurzweil K2000 V3.87J (English) - Low.bin")
     check("v3.87J engine ROM", interleave(files["eng387j_hi"], files["eng387j_lo"]), "ab658571")
+if list(src.glob("k2000/*eng_hi__v2.0j*")):  # OS v2.08J (labelled V2.0J), for the Janis sample chip
+    files["eng208j_hi"], files["eng208j_lo"] = one("k2000/*eng_hi__v2.0j*"), one("k2000/*eng_lo__v2.0j*")
+    check("v2.08J engine ROM", interleave(files["eng208j_hi"], files["eng208j_lo"]), "0e0419f5")
 if (src / "Kurzweil k2000 OS V3.01J.zip").is_file():  # the setup ROM for RM-1
     files["su1_hi"], files["su1_lo"] = unzip("Kurzweil k2000 OS V3.01J.zip", "KURZWEIL/ROM 1 - SETUP HI - 241A V1.0.bin", "KURZWEIL/ROM 1 - SETUP LO - 6989 V1.0.bin")
 

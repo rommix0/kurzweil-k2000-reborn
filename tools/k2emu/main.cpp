@@ -19,7 +19,7 @@ constexpr uint64_t kMs = 16000;
 const char* const kUsage =
     "usage: k2emu [options, carried out in order]\n"
     "  --roms DIR      ROM folder (default roms)\n"
-    "  --os VERSION    1.0C (default), 3.87C or 3.87J\n"
+    "  --os VERSION    1.0C (default), 3.87C, 3.87J or 2.08J\n"
     "  --ram-in FILE   load battery RAM, then power on\n"
     "  --ram-out FILE  save battery RAM\n"
     "  --run MS        run for MS milliseconds of machine time\n"
@@ -182,7 +182,7 @@ int main(int argc, char** argv) {
         }
         if (opt == "--os") {
             os = argv[++i];
-            if (os != "1.0C" && os != "3.87C" && os != "3.87J") return fail("--os " + os + ": expected 1.0C, 3.87C or 3.87J");
+            if (os != "1.0C" && os != "3.87C" && os != "3.87J" && os != "2.08J") return fail("--os " + os + ": expected 1.0C, 3.87C, 3.87J or 2.08J");
             if (m) return fail("--os goes before the options that need the machine");
             continue;
         }

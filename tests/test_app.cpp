@@ -501,6 +501,17 @@ TEST(rom_id_387j) {  // the same setup ROMs, on the J engine ROMs
     CHECK(!k2::app::romNeeded("eng387_hi", "3.87J-1.2TS") && !k2::app::romNeeded("eng387j_hi", "3.87C-1.2TS"));
 }
 
+TEST(rom_id_208j) {  // v2.08J: its own engine ROMs and setup ROM v1.2TS
+    k2::Roms roms = loadRoms(K2_ROM_DIR, "2.08J");
+    if (roms.engHi.empty()) return std::puts("  skip: no OS v2.08J"), void();
+    for (const char* name : {"eng208j_hi", "eng208j_lo"}) {
+        const char* what = k2::app::romName(*k2::app::romSlot(roms, name, "2.08J"));
+        CHECK(what && std::string(what) == name);
+    }
+    CHECK(k2::app::romNeeded("su_hi", "2.08J") && !k2::app::romNeeded("suvx_hi", "2.08J") && !k2::app::romNeeded("eng387j_hi", "2.08J"));
+    CHECK(!k2::app::romNeeded("eng208j_hi", "3.87J-1.2TS") && !k2::app::romNeeded("eng208j_hi", "1.0C"));
+}
+
 TEST(host_clock_late_in_a_long_song) {  // the position message ends at 4096 quarter notes, the clock does not
     for (double ppq : {4095., 4096., 4800., 14400.}) {
         k2::app::HostClock clock;
