@@ -1472,6 +1472,36 @@ TEST(app_missing_expansion) {
     }
 }
 
+// v1.0C finds nothing in the 512 KB setup ROMs, so it gets one that it can read when there is one.
+TEST(app_setup_rom_of_1_0) {
+    if (noRoms()) return;
+    Folder f;
+    std::map<juce::String, juce::File> all;
+    for (const auto& r : juce::File(K2_ROM_DIR).findChildFiles(juce::File::findFiles, false))
+        if (const auto n = romIn(r); n.startsWith("su")) all.emplace(n, r);
+    for (const char* name : {"su1_hi", "su1_lo", "su3_hi", "su3_lo", "suvx_hi", "suvx_lo"})
+        if (!all.count(name)) return std::puts("  skip: not setup ROMs v1.0, v3.0 and K2VX"), void();
+    const auto program = [&](std::initializer_list<const char*> setups, int bank) {
+        const auto dir = f.dir.getChildFile("roms");
+        dir.deleteRecursively();
+        romsOf(f, "1.0C").copyDirectoryTo(dir);
+        for (const char* n : {"su_hi.bin", "su_lo.bin"}) dir.getChildFile(n).deleteFile();
+        for (const char* setup : setups)
+            for (const char* half : {"_hi", "_lo"}) all.at(juce::String(setup) + half).copyFileTo(dir.getChildFile(juce::String(setup) + half + ".bin"));
+        useRoms(f, dir);
+        K2Processor p(false);
+        p.prepareToPlay(48000, 480);
+        CHECK(p.os() == "1.0C" && p.message().isEmpty());
+        using M = juce::MidiMessage;
+        play(p, 150, {{0, M::controllerEvent(1, 0, bank)}, {0, M::controllerEvent(1, 32, bank)}, {0, M::programChange(1, 9)}});
+        const auto name = chosen(p);
+        return name.find("Not Found") == std::string::npos ? std::atoi(name.c_str()) : 0;
+    };
+    CHECK_EQ(program({"suvx", "su1"}, 9), 909);
+    CHECK_EQ(program({"suvx", "su", "su3"}, 8), 809);
+    CHECK_EQ(program({"suvx"}, 0), 9);
+}
+
 // Version 1.1.0 had one memory for v3.87C, whatever the setup ROM.
 TEST(app_memory_of_1_1_0) {
     if (noRoms()) return;

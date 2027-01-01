@@ -467,14 +467,16 @@ void K2Processor::start(Memory memory) {
     k2::Roms roms;
     for (const auto& [name, data] : found)
         if (auto* slot = k2::app::romSlot(roms, name.toStdString(), os.toStdString())) *slot = data;
-    if (os == "1.0C")  // needs none, but takes the first pair there is
-        for (const char* setup : {"suvx", "su1", "su", "su6", "su4", "su3"}) {
+    if (os == "1.0C") {  // needs none, but takes the first pair that it can read: it finds nothing in the 512 KB ones
+        roms.setupHi = roms.setupLo = {};
+        for (const char* setup : {"su1", "su3", "su", "su6"}) {
             const auto hi = found.find(setup + juce::String("_hi")), lo = found.find(setup + juce::String("_lo"));
-            if (hi == found.end() || lo == found.end()) continue;
+            if (hi == found.end() || lo == found.end() || hi->second.size() == 0x80000) continue;
             roms.setupHi = hi->second;
             roms.setupLo = lo->second;
             break;
         }
+    }
     k2::app::emptySockets(roms);
     bool ofProject = false, ofFile = false;
     if (memory.ram.empty()) {

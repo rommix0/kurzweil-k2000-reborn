@@ -11,6 +11,8 @@
   button in Settings and a memory of its own.
 - Settings says when programs above 199 are silent or incomplete because RM-1 Orchestral or RM-2 Contemporary is not in the ROM
   folder.
+- OS v1.0C keeps the programs 900–999 of setup ROM v1.0 when K2VX v5.00 is in the ROM folder too. It cannot read the 512 KB
+  setup ROMs, and now takes one that it can.
 - Wet/dry levels follow the scanner processor's own program: below about 29 % wet the effect is quieter than before, and above
   71 % the dry sound is. With OS v1.0C this changes 12 `Rockin' Lead`,
   25 `Alien Factory`, 66 `Soon`, 122 `Star Voisses` and 183 `Warm Bell`; with v3.87C and setup ROM v1.2TS 146 `Walking Bass`

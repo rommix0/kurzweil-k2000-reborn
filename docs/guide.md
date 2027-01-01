@@ -54,7 +54,7 @@ With more than one complete pair in the folder, **Settings** has a button for ea
 One OS version is enough; with both you can switch:
 
 - **v3.87C** needs `eng387_hi`, `eng387_lo` and one pair of setup ROMs;
-- **v1.0C** needs `eng_hi` and `eng_lo`;
+- **v1.0C** needs `eng_hi` and `eng_lo`. It can also use setup ROM v1.0, v3.0, v1.2TS or v6.0, the first of these that is there, but not the 512 KB ones;
 - **both** need the font, the effects ROM and the eight base sample ROMs. RM-1 Orchestral and RM-2 Contemporary are optional expansions.
 
 Other versions of these ROMs, such as v3.54 or the "J" ones, are not recognized.
