@@ -83,6 +83,18 @@ TEST(lcd_graphics) {
     CHECK(!l.pixel(1, 0));
 }
 
+TEST(lcd_bits) {  // v2.07 and later draw the start-up animation with these
+    Lcd l(font());
+    osSetup(l);
+    operand(l, 0, 0x24);
+    l.command(0xFD);  // set bit 5: the leftmost pixel
+    l.command(0xF8);  // set bit 0: the rightmost
+    CHECK(l.pixel(0, 0) && l.pixel(5, 0) && !l.pixel(1, 0));
+    l.command(0xF5);  // reset bit 5
+    CHECK(!l.pixel(0, 0) && l.pixel(5, 0));
+    CHECK_EQ(l.unknownCommands(), 0u);
+}
+
 TEST(lcd_mode) {
     Lcd l(font());
     osSetup(l);

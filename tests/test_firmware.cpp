@@ -308,6 +308,26 @@ TEST(fw387_options) {
     CHECK(shows(*m, "Samples:65536K") && shows(*m, "Memory:761K"));
 }
 
+// The start-up picture: the VAST logo, then a trace drawn pixel by pixel across it (bit set/reset commands).
+TEST(fw387_vast_animation) {
+    auto m = firmwareMachine("3.87C");
+    if (!m) return;
+    CHECK(m->setRam(savedRam387()));
+    m->powerOn();
+    const auto leftOfLogo = [&] {  // the logo starts at x 62, "Version" is on the last row
+        int n = 0;
+        for (int y = 0; y < 56; ++y)
+            for (int x = 0; x < 60; ++x) n += m->lcd.pixel(x, y);
+        return n;
+    };
+    m->run(1000 * kMs);
+    CHECK(shows(*m, "Version 3.87"));
+    CHECK_EQ(leftOfLogo(), 0);
+    m->run(800 * kMs);
+    CHECK(leftOfLogo() > 20);
+    CHECK_EQ(m->lcd.unknownCommands(), 0u);
+}
+
 TEST(fw387_warm_start) {
     auto m = firmwareMachine("3.87C");
     if (!m) return;

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The start-up picture moves, as on the K2000: after the VAST logo, a trace runs across the display for about two seconds.
+  The OS draws it one pixel at a time with the display chip's bit commands, which the emulator now carries out.
 - The macOS archive runs on Intel Macs too: the app, the VST3 and the Audio Unit are universal (Apple Silicon and Intel).
 - Nine OS versions run: v3.87C, v3.87J, v3.54C, v3.54J, v3.01J, v2.08J (its chips are labelled V2.0J), v2.07C, v2.07J
   and v1.0C. Settings chooses the version from a list, then the setup ROM with the buttons beside it, as before; each pair

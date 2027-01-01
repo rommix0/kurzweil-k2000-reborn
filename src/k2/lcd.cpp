@@ -29,6 +29,9 @@ void Lcd::command(uint8_t c) {
         else at(address_) = data_[1];
         if (c < 0xC2) ++address_;
         else if (c < 0xC4) --address_;
+    } else if (c >= 0xF0) {  // bit set (F8-FF) or reset (F0-F7) at the address; bit 0 is the rightmost pixel
+        if (c & 8) at(address_) |= uint8_t(1 << (c & 7));
+        else at(address_) &= uint8_t(~(1 << (c & 7)));
     } else if (c != 0x21 && (c & 0xF8) != 0xA0) {  // cursor position and shape: accepted, not drawn
         ++unknown_;
     }
