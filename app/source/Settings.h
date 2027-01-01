@@ -21,6 +21,7 @@ public:
 
 private:
     void showChoices();
+    bool onJ() const;  // the v3.87 that the setup ROM buttons start
     void chooseFolder();
     struct Look : juce::LookAndFeel_V4 {
         juce::Font getTextButtonFont(juce::TextButton&, int) override { return letters->slanted(15); }
@@ -28,7 +29,8 @@ private:
     } look_;
     K2Processor& processor_;
     juce::TextButton folder_{"Choose the ROM folder..."}, restart_{"Restart machine"}, erase_{"Erase memory..."}, close_{"Close"};
-    std::array<juce::TextButton, 7> os_;  // as in kOsVersions
+    std::array<juce::TextButton, 7> os_;  // as in kOsVersions; the six setup ROMs on the v3.87 that engines_ shows
+    std::array<juce::TextButton, 2> engines_;  // v3.87C, v3.87J
     std::array<juce::TextButton, 2> looks_;   // of the display: light, dark
     std::array<juce::TextButton, 2> colours_;  // of the case: black, indigo
     std::array<juce::TextButton, 4> boosts_;  // as the parameter's choices

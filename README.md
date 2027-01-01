@@ -10,7 +10,7 @@ programs and the editing are those of the real machine.
 
 ## Features
 
-- Runs OS v3.87C or v1.0C. The ROMs of one version are enough; with both, Settings switches between them.
+- Runs OS v3.87C, v3.87J or v1.0C. The ROMs of one version are enough; with more, Settings switches between them.
 - 24 voices, all 31 algorithms, the effects and the sequencer.
 - The whole front panel: display (light or dark), a black or indigo case, buttons, Alpha Wheel, five octaves of keys, wheels, pressure, pedals.
 - MIDI in and out, and the DAW's clock.

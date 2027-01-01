@@ -103,7 +103,7 @@ std::unique_ptr<Machine> Machine::create(const Roms& r, std::string& err) {
 Machine::Machine(const Roms& r, Samples samples)
     : samples_(std::move(samples)), hasRm1_(!r.rm1[0].empty()), hasRm2_(!r.rm2[0].empty()), lcd(fontArray(r.font)),
       calvin(words(r.pcm, r.rm1, r.rm2), samples_.get(), kSampleWords), fx(r.fx), cpu(*this), engine_(interleave(r.engHi, r.engLo)),
-      setup_(interleave(r.setupHi, r.setupLo)), ram_(kRamSize), pram_(kPramSize), midi_(kMidiQueue) {}
+      setup_(interleave(r.setupHi, r.setupLo)), ram_(kRamSize), pram_(kPramSize), janis_(r.janis), midi_(kMidiQueue) {}
 
 void Machine::powerOn() {
     io_.reset();
@@ -116,6 +116,8 @@ void Machine::powerOn() {
     scsi_.powerOn();
     for (auto& frame : others_) std::fill(frame, frame + 6, 0.);
     latch_ = 0;
+    janisRun_ = ~0u;
+    janisWindow_ = 0;
     clock_ = target_ = nextScannerByte_ = nextMidiByte_ = nextButtonTask_ = made_ = 0;
     midiIn_ = midiOut_ = sentIn_ = sentOut_ = 0;
     scannerHas_ = false;
@@ -307,21 +309,58 @@ uint16_t Machine::access(uint32_t addr, int size, bool write, uint16_t v) {
 // and banks 0 to 3 and 5, read as open bus.
 bool Machine::sampleMemory(uint32_t addr, int size, bool write, uint16_t& v) {
     const uint32_t bank = latch_ & 7, offset = (addr & 0x7FFFFF) >> 1;
-    const uint32_t at = bank << 22 | offset;
-    if (!(latch_ & 8)) {
-        const size_t slot = bank == 4 ? 0 : bank == 6 && hasRm1_ ? kRm1Slot : bank == 7 && hasRm2_ ? kRm2Slot : 8;
-        if (slot > kRm2Slot) return false;
-        if (!write) v = calvin.rom(uint32_t(slot * kSampleBankWords) + offset);
+    if (latch_ & 8) return sampleWord(Calvin::kRam + (bank << 22 | offset), size, addr & 1, write, v);
+    const size_t slot = bank == 4 ? 0 : bank == 6 && hasRm1_ ? kRm1Slot : bank == 7 && hasRm2_ ? kRm2Slot : 8;
+    return slot <= kRm2Slot && sampleWord(uint32_t(slot * kSampleBankWords) + offset, size, addr & 1, write, v);
+}
+
+// ROM from 0, a slot every kSampleBankWords; RAM from Calvin::kRam. ROM takes no writes.
+bool Machine::sampleWord(uint32_t word, int size, bool odd, bool write, uint16_t& v) {
+    if (word < Calvin::kRam) {
+        if (!write) v = calvin.rom(word);
+    } else if (const uint32_t at = word - Calvin::kRam; at >= kSampleWords) {
+        return false;
     } else if (!write) {
         v = uint16_t(samples_[at]);
     } else {
         const uint16_t old = uint16_t(samples_[at]);
-        samples_[at] = int16_t(size == 2 ? v : addr & 1 ? (old & 0xFF00) | (v & 0xFF) : (old & 0xFF) | v << 8);
+        samples_[at] = int16_t(size == 2 ? v : odd ? (old & 0xFF00) | (v & 0xFF) : (old & 0xFF) | v << 8);
         used_ |= uint64_t(1) << at / kPieceWords;
         sampleWrites_.fetch_add(1, std::memory_order_relaxed);
     }
-    if (!write && size == 1) v = addr & 1 ? v & 0xFF : v >> 8;
+    if (!write && size == 1) v = odd ? v & 0xFF : v >> 8;
     return true;
+}
+
+// The sample chip of the "J" OSes (Janis), as far as v3.87J uses it (decode/NOTES.md, JANIS). The voices' registers are
+// Calvin's, at $500000, except two: the run bits are one a voice in the long at $500404, and the mode is the high word
+// of +$0C ($20 reverse, $40 bidirectional, $80 noise). These become Calvin's +$16. Sample memory: the long at $500410
+// is a word address, as the chip numbers them; $580000 shows the 128K words around it.
+uint16_t Machine::janis(uint32_t addr, int size, bool write, uint16_t v) {
+    if (addr - 0x580000 < 0x40000) {
+        const uint32_t word = (janisWindow_ & ~0x1FFFFu) | (addr - 0x580000) >> 1;
+        if (!sampleWord(word, size, addr & 1, write, v)) v = size == 2 ? 0xFFFF : 0xFF;
+        return write ? 0 : v;
+    }
+    const uint32_t o = addr & 0xFFFE;
+    if (o == 0x404 || o == 0x406 || o == 0x410 || o == 0x412) {
+        uint32_t& r = o < 0x410 ? janisRun_ : janisWindow_;
+        const int shift = o & 2 ? 0 : 16;
+        const uint16_t old = uint16_t(r >> shift);
+        if (!write) return size == 2 ? old : addr & 1 ? old & 0xFF : old >> 8;
+        if (size == 1) v = addr & 1 ? uint16_t((old & 0xFF00) | (v & 0xFF)) : uint16_t((old & 0xFF) | v << 8);
+        const uint32_t was = r;
+        r = (r & ~(0xFFFFu << shift)) | uint32_t(v) << shift;
+        if (o < 0x410)
+            for (int n = 0; n < Calvin::kVoices; ++n)
+                if (const uint32_t bit = 1u << n; (was ^ r) & bit) {
+                    const uint16_t mode = calvin.read(uint32_t(n) << 5 | 0x0C);
+                    const uint16_t go = r & bit ? uint16_t(1 | (mode & 0x80 ? 3 : mode & 0x40 ? 2 : mode & 0x20 ? 1 : 0) << 1) : 0;
+                    device(0x5F0000 | uint32_t(n) << 5 | 0x16, 2, true, go);
+                }
+        return 0;
+    }
+    return o < 0x400 ? device(0x5F0000 | o | (addr & 1), size, write, v) : write ? 0 : size == 2 ? 0xFFFF : 0xFF;
 }
 
 // Reads return the value; writes return 0.
@@ -333,6 +372,7 @@ uint16_t Machine::device(uint32_t addr, int size, bool write, uint16_t v) {
         else io_.write16(o, v);
         return 0;
     }
+    if (janis_ && (addr >> 16 == 0x50 || addr - 0x580000 < 0x40000)) return janis(addr, size, write, v);
     const int hobbesChip = addr - 0x600000 < 0x600 ? 0 : addr - 0x680000 < 0x600 ? 1 : -1;
     if (hobbesChip >= 0 || addr >> 16 == 0x5F) {
         const uint32_t o = addr & 0xFFFE;

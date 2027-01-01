@@ -64,6 +64,10 @@ files.update({f"pcm{c}": sample_rom(c) for c in ("1h", "1l", "2h", "2l", "3h", "
 if (src / "Kurzweil K2VX Setup V5.zip").is_file():  # the setup ROM for both expansions
     files["suvx_hi"], files["suvx_lo"] = unzip("Kurzweil K2VX Setup V5.zip", "K2VX SETUP HI V 5.00 676D.BIN", "K2VX SETUP LO V 5.00 5E13.BIN")
     check("setup ROM K2VX v5", interleave(files["suvx_hi"], files["suvx_lo"]), "4480e0b6")
+if (src / "Kurzweil K2000 (v3.87J) OS Firmware ROMs.zip").is_file():  # OS v3.87J, for the Janis sample chip
+    files["eng387j_hi"], files["eng387j_lo"] = unzip("Kurzweil K2000 (v3.87J) OS Firmware ROMs.zip",
+                                                     "Kurzweil K2000 V3.87J (English) - High.bin", "Kurzweil K2000 V3.87J (English) - Low.bin")
+    check("v3.87J engine ROM", interleave(files["eng387j_hi"], files["eng387j_lo"]), "ab658571")
 if (src / "Kurzweil k2000 OS V3.01J.zip").is_file():  # the setup ROM for RM-1
     files["su1_hi"], files["su1_lo"] = unzip("Kurzweil k2000 OS V3.01J.zip", "KURZWEIL/ROM 1 - SETUP HI - 241A V1.0.bin", "KURZWEIL/ROM 1 - SETUP LO - 6989 V1.0.bin")
 

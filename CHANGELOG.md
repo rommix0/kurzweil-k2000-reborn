@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- OS v3.87J runs, with every setup ROM: Settings has 3.87C and 3.87J buttons next to the setup ROMs, and each pair has a memory
+  of its own. v3.87J was written for the later sample chip of the K2000; the emulator now answers it the way that chip does.
+  It sounds like v3.87C. `tools/get_roms.py` takes it from `Kurzweil K2000 (v3.87J) OS Firmware ROMs.zip`.
 - The LP2RES filter is 6 dB quieter. It was fitted to the manual's curve, but the recording of 21 `Passion Source` fits
   better without it, and programs of K2VX v5.00 such as 644 `Filterfunk Gtr`, 669 `Samplestar` and 700 `Ravesaw Lead`
   were much too loud (issue #9). Base programs with LP2RES change too: 21, 22, 45, 62, 82 `Perc Organ`, 93, 151 and 192.

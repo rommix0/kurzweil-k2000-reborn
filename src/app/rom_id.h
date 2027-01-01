@@ -10,7 +10,7 @@
 
 namespace k2::app {
 
-inline constexpr const char* kRomNames[] = {"eng_hi", "eng_lo", "eng387_hi", "eng387_lo", "su_hi", "su_lo", "su6_hi", "su6_lo",
+inline constexpr const char* kRomNames[] = {"eng_hi", "eng_lo", "eng387_hi", "eng387_lo", "eng387j_hi", "eng387j_lo", "su_hi", "su_lo", "su6_hi", "su6_lo",
                                             "su1_hi", "su1_lo", "su3_hi", "su3_lo", "su4_hi", "su4_lo", "suvx_hi", "suvx_lo",
                                             "lcd_font", "pcm1h", "pcm1l",
                                             "pcm2h", "pcm2l", "pcm3h", "pcm3l", "pcm4h", "pcm4l", "fx",
@@ -23,7 +23,7 @@ bool halveDump(std::vector<uint8_t>& dump);
 // has both halves; 0: none.
 size_t setupPair(const std::map<size_t, std::vector<uint8_t>>& hi, const std::map<size_t, std::vector<uint8_t>>& lo);
 // Where it goes in the set for that OS; null: not in that set. "1.0C", or v3.87C by its setup ROM: "3.87C-1.2TS" (or just "3.87C"),
-// "3.87C-1.0", "3.87C-3.0", "3.87C-4.0", "3.87C-6.0", "3.87C-VX".
+// "3.87C-1.0", "3.87C-3.0", "3.87C-4.0", "3.87C-6.0", "3.87C-VX". v3.87J the same, as "3.87J-1.2TS" and so on.
 std::vector<uint8_t>* romSlot(Roms& roms, const std::string& name, const std::string& os = "1.0C");
 // v1.0C has its programs in the engine ROMs; its K2000s left the setup ROMs' sockets empty.
 bool romNeeded(const std::string& name, const std::string& os);

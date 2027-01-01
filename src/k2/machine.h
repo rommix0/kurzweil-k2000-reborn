@@ -27,6 +27,7 @@ struct Roms {
     std::vector<uint8_t> fx;                  // the effects unit's firmware
     std::array<std::vector<uint8_t>, 4> rm1;   // optional RM-1 Orchestral ROM, four 2 MB word-mode chips
     std::array<std::vector<uint8_t>, 4> rm2;   // optional RM-2 Contemporary ROM, four 2 MB word-mode chips
+    bool janis = false;                        // the engine is a "J" OS (v3.87J), for the later sample chip, Janis
 };
 
 struct BusEvent {
@@ -95,6 +96,8 @@ private:
     Machine(const Roms& roms, Samples samples);
     uint8_t* memory(uint32_t addr, bool write);  // the byte in ROM or RAM, or null
     bool sampleMemory(uint32_t addr, int size, bool write, uint16_t& v);  // false: nothing answers there
+    bool sampleWord(uint32_t word, int size, bool odd, bool write, uint16_t& v);  // as the sample chip numbers the words
+    uint16_t janis(uint32_t addr, int size, bool write, uint16_t v);
     uint16_t device(uint32_t addr, int size, bool write, uint16_t v);
     uint16_t access(uint32_t addr, int size, bool write, uint16_t v);
     void step();   // one instruction
@@ -109,6 +112,8 @@ private:
     std::atomic<uint32_t> sampleWrites_{0};
     uint64_t used_ = 0;  // the pieces of sample RAM with anything in them, a bit each
     uint8_t latch_ = 0;  // $7E0001; bit 4 swaps ROM and RAM until the next power-on, bits 3 to 0: sample memory seen at $800000
+    const bool janis_;
+    uint32_t janisRun_ = ~0u, janisWindow_ = 0;  // $500404: a run bit a voice; $500410: the first word seen at $580000
     uint64_t clock_ = 0, target_ = 0, nextScannerByte_ = 0, nextMidiByte_ = 0, nextButtonTask_ = 0;
     uint64_t made_ = 0;  // samples since power-on
     double others_[Fx::kDelay][6];  // pairs B to D wait as long as A takes through the effects unit
