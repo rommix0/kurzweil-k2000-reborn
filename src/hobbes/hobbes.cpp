@@ -20,7 +20,11 @@ void Hobbes::write(int chip, uint32_t offset, uint16_t v) {
     words_[chip][offset >> 1] = v;
     if (offset >= 0x400) {
         const uint32_t i = (offset - 0x400) >> 1;
-        program_[chip][i >> 3][i & 7] = decodeStep(uint32_t(words_[chip][0x300 >> 1] & 0x3F) << 16 | v);
+        Step& step = program_[chip][i >> 3][i & 7];
+        step = decodeStep(uint32_t(words_[chip][0x300 >> 1] & 0x3F) << 16 | v);
+        // LP2RES (chip 1, routine 0A) has the same step as LPCLIP but does not double: its recording and the VX programs
+        // say so (decode/NOTES.md, LP2RES level). The two routines are told apart only by their number.
+        if (chip == 1 && i >> 3 == 0x0A) step.doubles = false;
         for (bool& s : stale_) s = true;
         for (int& idle : idle_) idle = 0;
     } else if (offset < 0x300) {
