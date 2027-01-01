@@ -137,6 +137,12 @@ int32_t Calvin::interpolate(const Voice& v) const {
     const int32_t* row = &filter_[size_t(fraction >> 23) * kTaps];
     const int64_t blend = fraction & 0x7FFFFF;
     int64_t sum = 0;
+    // The common case, all 16 words inside and forwards (bidirectional: before the turn): word() is data[i], nothing wraps.
+    if ((v.mode == 0 || v.mode == 2) && at >= first && at + kTaps - 1 <= (v.mode ? std::min(end, v.mirror) : end)) {
+        const int16_t* d = v.data + at;
+        for (int k = 0; k < kTaps; ++k) sum += (row[k] + ((row[k + kTaps] - row[k]) * blend >> 23)) * d[k];
+        return int32_t(std::clamp<int64_t>(sum >> (kCoefBits - 15), INT32_MIN, INT32_MAX));
+    }
     for (int k = 0; k < kTaps; ++k) {
         int64_t i = at + k;
         if (i > end) i = loop + (i - loop) % (end - loop + 1);

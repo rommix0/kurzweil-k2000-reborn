@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Less CPU, the same sound: the sample chip reads the 16 words around a voice's place in one plain loop when none of them wraps,
+  and the effects unit decodes each operation once, when the OS writes it, not 8 million times a second.
 - The standalone app starts the K2000 on the screen: the VAST logo, then a trace that runs across the display for about
   two seconds, as on the K2000, at every start, change of OS and restart. Keys play once Program mode shows, about 3.5 s
   after. The OS draws the trace one pixel at a time with the display chip's bit commands, which the emulator now carries
