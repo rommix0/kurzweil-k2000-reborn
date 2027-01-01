@@ -60,7 +60,7 @@ On macOS 11 or later, with the Xcode command line tools:
     cmake -S . -B build-app -DCMAKE_BUILD_TYPE=Release -DK2_BUILD_APP=ON
     cmake --build build-app --parallel
 
-`tools/dist.ps1` (Windows), `tools/dist.sh` (Linux) and `tools/dist-mac.sh` (Apple Silicon) make the release archives.
+`tools/dist.ps1` (Windows), `tools/dist.sh` (Linux) and `tools/dist-mac.sh` (macOS, Apple Silicon and Intel) make the release archives.
 
 To publish a release, give `app/CMakeLists.txt` the new version (three places), rename "Unreleased" in `CHANGELOG.md` to it,
 commit, and push a tag with that version:

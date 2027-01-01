@@ -10,5 +10,5 @@ notes=$(tr -d '\r' < CHANGELOG.md | awk -v title="## $1" '$0 == title { on = 1; 
 [ -n "$notes" ] || { echo "CHANGELOG.md has no part \"## $1\"" >&2; exit 1; }
 printf '%s\n\n' "$notes"
 cat <<'END'
-Windows needs a 64-bit system, macOS an Apple Silicon Mac with macOS 11 or newer, Linux glibc 2.38 or newer (Ubuntu 24.04 works, 22.04 does not). macOS blocks a downloaded copy at first; the guide in the archive tells how to allow it. ROMs are not included.
+Windows needs a 64-bit system, macOS an Apple Silicon or Intel Mac with macOS 11 or newer, Linux glibc 2.38 or newer (Ubuntu 24.04 works, 22.04 does not). macOS blocks a downloaded copy at first; the guide in the archive tells how to allow it. ROMs are not included.
 END

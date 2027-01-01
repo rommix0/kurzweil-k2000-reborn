@@ -1,17 +1,13 @@
 #!/usr/bin/env bash
-# The macOS counterpart of dist.sh: Apple Silicon, in build-dist-mac (or $BUILD). Makes
+# The macOS counterpart of dist.sh: one universal build for Apple Silicon and Intel, in build-dist-mac (or $BUILD). Makes
 # dist/K2000 Reborn-<version>-macos and the same as a .zip. No ROMs go in. Signed ad hoc only, not with a developer ID.
 #
 #   tools/dist-mac.sh [JUCE checkout]        without it the first configure downloads JUCE
-#
-# On an Intel Mac it builds for both processors, because JUCE starts the VST3 while it builds, and keeps the arm64 half.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 build=${BUILD:-build-dist-mac}
 version=$(sed -nE 's/^ *VERSION ([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' app/CMakeLists.txt | head -1)
-archs=arm64
-[ "$(uname -m)" = arm64 ] || archs="arm64;x86_64"
-cmake -S . -B "$build" -DCMAKE_BUILD_TYPE=Release -DK2_BUILD_APP=ON "-DCMAKE_OSX_ARCHITECTURES=$archs" \
+cmake -S . -B "$build" -DCMAKE_BUILD_TYPE=Release -DK2_BUILD_APP=ON "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64" \
     ${1:+"-DFETCHCONTENT_SOURCE_DIR_JUCE=$1"}
 cmake --build "$build" --parallel "$(sysctl -n hw.ncpu)" --target K2000Reborn_Standalone K2000Reborn_VST3 K2000Reborn_AU
 
@@ -25,8 +21,7 @@ ditto "$built/VST3/K2000 Reborn.vst3" "$out/K2000 Reborn.vst3"
 ditto "$built/AU/K2000 Reborn.component" "$out/K2000 Reborn.component"
 for bundle in "$out/K2000 Reborn.app" "$out/K2000 Reborn.vst3" "$out/K2000 Reborn.component"; do
     program="$bundle/Contents/MacOS/K2000 Reborn"
-    [ "$archs" = arm64 ] || lipo "$program" -thin arm64 -output "$program"
-    [ "$(lipo -archs "$program")" = arm64 ]
+    lipo "$program" -verify_arch arm64 x86_64
     codesign --force --sign - "$bundle"
     codesign --verify --strict "$bundle"
 done
