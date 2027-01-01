@@ -76,6 +76,8 @@ public:
     int getNumPrograms() override { return 1; }
     int getCurrentProgram() override { return 0; }
     void setCurrentProgram(int) override {}
+    // Counts the MIDI messages that came in: the panel's MIDI light blinks when it changes.
+    uint32_t midiIn() const { return midiIn_.load(std::memory_order_relaxed); }
     const juce::String getProgramName(int) override { return {}; }
     void changeProgramName(int, const juce::String&) override {}
     void getStateInformation(juce::MemoryBlock&) override;
@@ -117,6 +119,7 @@ private:
     juce::AudioProcessorValueTreeState params_;
     std::array<std::atomic<float>*, k2::kControls> controls_;
     std::atomic<float>*volume_, *boost_;
+    std::atomic<uint32_t> midiIn_{0};  // messages from the host or the MIDI port, clock and active sensing left out
 
     juce::InterProcessLock window_;  // of the standalone that saves the memory file
     const bool first_;               // this one

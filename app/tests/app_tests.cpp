@@ -479,6 +479,20 @@ TEST(app_daw_clock) {
     CHECK(page[0] == page[1] && !page[0].empty());
 }
 
+// The panel's MIDI light: what came in, without the clock and active sensing that some keyboards send all the time.
+TEST(app_midi_light_counts) {
+    if (noRoms()) return;
+    Folder f;
+    K2Processor p(false);
+    p.prepareToPlay(48000, 480);
+    CHECK(waitUntil([&] { return started(p); }, 60000));
+    CHECK_EQ(p.midiIn(), 0u);
+    play(p, 10, {{0, juce::MidiMessage::midiClock()}, {1, juce::MidiMessage(0xFE)}, {2, juce::MidiMessage::midiStart()}});
+    CHECK_EQ(p.midiIn(), 0u);
+    play(p, 10, {{0, note(true)}, {5, note(false)}, {6, juce::MidiMessage::controllerEvent(1, 7, 100)}});
+    CHECK_EQ(p.midiIn(), 3u);
+}
+
 // The standalone app shows the K2000's own start: the VAST logo and the version. A DAW's plug-in starts ready to play.
 TEST(app_standalone_boots_on_screen) {
     if (noRoms()) return;

@@ -586,6 +586,9 @@ void K2Processor::processBlock(juce::AudioBuffer<float>& audio, juce::MidiBuffer
                            at->getBpm().orFallback(0) / 60 / rate_, frames,
                            [this](int frame, const uint8_t* data, int size) { in_.addEvent(data, size, frame); });
     in_.addEvents(midi, 0, -1, 0);
+    uint32_t heard = 0;
+    for (const auto event : midi) heard += event.numBytes && event.data[0] < 0xF8;  // not clock, start, stop or active sensing
+    if (heard) midiIn_.fetch_add(heard, std::memory_order_relaxed);
 
     engine_->setVolume(volume_->load(), float(1 << juce::roundToInt(boost_->load())));
     for (size_t i = 0; i < controls_.size(); ++i)

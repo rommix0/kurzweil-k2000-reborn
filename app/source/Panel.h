@@ -86,4 +86,6 @@ private:
     float angle_ = 0, turned_ = 0, dial_ = 2.4f;  // the wheel: of the mouse, not yet sent, as drawn
     int arrow_ = -1;        // the button that an arrow key holds; the scanner repeats it as long as it is down
     bool focused_ = false;  // once shown, the panel takes the keyboard
+    uint32_t midiSeen_ = 0;  // processor_.midiIn() when last looked at
+    int midiLit_ = 0;        // timer ticks the MIDI light stays on
 };

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A MIDI light under the arrow buttons blinks when MIDI comes in, from the host or a MIDI port. MIDI clock and active
+  sensing, which some keyboards send all the time, leave it dark.
 - Less CPU, the same sound: the sample chip reads the 16 words around a voice's place in one plain loop when none of them wraps,
   and the effects unit decodes each operation once, when the OS writes it, not 8 million times a second.
 - The standalone app starts the K2000 on the screen: the VAST logo, then a trace that runs across the display for about

@@ -48,8 +48,9 @@ constexpr Label kLabels[] = {
     {"Enter", 1136, 236.5f, Main}, {"Keyboard", 1043, 289.5f, Main}, {"Settings", 1127, 289.5f, Main}, {"Volume", 36, 532, Main},
     {"Data", 82, 532, Main}, {"Pitch", 124, 532, Main}, {"Mod", 162, 532, Main}, {"Pressure", 204, 532, Main}, {"Pedal", 250, 532, Main},
     {"1", 304, 377, Bold}, {"2", 304, 435, Bold}, {"Switch", 304, 356, Main}, {"Pedals", 304, 532, Main},
-    {"Floppy", 367, 544, Main}, {"SCSI 0", 639, 544, Main}, {"SCSI 1", 921, 544, Main},
+    {"Floppy", 367, 544, Main}, {"SCSI 0", 639, 544, Main}, {"SCSI 1", 921, 544, Main}, {"MIDI", 792, 196, Main},
 };
+const Rectangle<float> kMidiLight{788, 204, 8, 8};  // blinks for MIDI In, under its label, below the arrows
 
 // The green lines: left and right end of each, over the display, the arrows, the wheel and the numbers.
 constexpr float kLines[][2] = {{28, 728}, {742, 862}, {876, 992}, {1006, 1180}};
@@ -190,6 +191,13 @@ void Panel::timerCallback() {
             }
         redraw(display());
     }
+    if (const uint32_t seen = processor_.midiIn(); seen != midiSeen_) {
+        midiSeen_ = seen;
+        if (!midiLit_) redraw(kMidiLight);
+        midiLit_ = 3;  // 100 ms at least
+    } else if (midiLit_ && !--midiLit_) {
+        redraw(kMidiLight);
+    }
     const auto message = processor_.message();
     const auto os = processor_.os();
     if (on != on_ || message != message_ || os != os_) {
@@ -325,6 +333,8 @@ void Panel::paintDrawing(juce::Graphics& g) {
             g.fillPath(arrow, place);
         }
     }
+    g.setColour(midiLit_ ? Colour(0xffff4030) : Colour(0xff4a1712));  // as the mode buttons' lights
+    g.fillEllipse(kMidiLight);
     for (const auto& l : kLabels) {
         const juce::String words = juce::CharPointer_UTF8(l.text);
         g.setColour(l.kind == Second ? skin.second : skin.letters);
