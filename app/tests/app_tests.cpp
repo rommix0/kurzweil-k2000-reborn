@@ -1340,9 +1340,11 @@ TEST(app_panel_press) {
     m.up();
     CHECK(m.take() == (Sent{{0, int(k2::Button::Soft1), 1}, {0, int(k2::Button::Soft1), 0}}));
     CHECK(look("soft1") > rest - .05f);
+#if !JUCE_LINUX  // a real menu window: under Xvfb, with no window manager, X aborts the program (BadAtom). app_panel_pairs checks the menu
     m.down(middle("enter"), true);  // the menu, which presses nothing
     m.up();
     CHECK(m.take().empty());
+#endif
     const auto ring = juce::Rectangle<int>(20, 2).withCentre(middle("enter").toInt()).translated(0, int(Panel::kBar) - 12);  // above the cap
     const float bare = brightness(painted(panel), ring);
     p.learn().learn("button:" + juce::String(int(k2::Button::Enter)));
