@@ -63,7 +63,10 @@ public:
     // go to the host. False: no engine.
     bool ask(const std::vector<uint8_t>& message, int answers);
     bool takeAnswer(std::vector<uint8_t>& message);
-    void forgetAnswers() { answersWanted_ = 0; }
+    void forgetAnswers() {  // and those already kept
+        answersWanted_ = 0;
+        for (std::vector<uint8_t> old; takeAnswer(old);) {}
+    }
     juce::uint32 blocks() const { return blocks_; }  // rendered so far: whether the host runs the plugin
     bool romsOf(const juce::String& os, k2::Roms& roms);  // from the folder; false: not all there any more
     float takePeak(int side) { return peaks_[size_t(side)].exchange(0); }  // of the mix, since the last call
@@ -178,6 +181,11 @@ private:
     ProgramEdit edit_{*this};
     MidiLearn learn_{*this};
     void act(const MidiLearn::Action&);  // the audio thread
+    bool takeWanted() {  // one answer fewer, if any is wanted: never below 0, whatever forgetAnswers() does meanwhile
+        for (int n = answersWanted_.load(); n > 0;)
+            if (answersWanted_.compare_exchange_weak(n, n - 1)) return true;
+        return false;
+    }
     struct Tap {
         int code = -1, frames = 0;  // a button that a controller pressed, and how long it is still down
     };

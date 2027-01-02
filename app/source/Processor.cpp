@@ -60,7 +60,8 @@ juce::StringArray missingFor(const std::map<juce::String, Bytes>& found, const j
     // v2.08J, v3.01J and v2.07 find nothing in "K2000 + ROM", the 512 KB su. ponytail: findRoms keeps one su pair, the largest,
     // so they are missing while that one is in the folder even with v1.2TS beside it; keep both sizes if anyone has both.
     const auto su = found.find("su_hi");
-    if (k2::app::oldOs(os.toStdString()) && su != found.end() && su->second.size() == 0x80000) missing.addIfNotAlreadyThere("su_hi");
+    if (k2::app::oldOs(os.toStdString()) && k2::app::romNeeded("su_hi", os.toStdString()) && su != found.end() && su->second.size() == 0x80000)
+        missing.addIfNotAlreadyThere("su_hi");  // only where it takes that pair: v1.0, v3.0 and v6.0 stay
     return missing;
 }
 
@@ -273,7 +274,7 @@ void K2Processor::look(const Found& found) {
 void K2Processor::adoptOld() {
     auto owner = settings_.getValue("memory387");
     if (!there_.contains(owner)) owner = there_[0];  // as those versions chose
-    if (!owner.startsWith("3.87")) return;  // no v3.87C yet
+    if (!owner.startsWith("3.87C")) return;  // no v3.87C yet: the old memory is v3.87C's, not v3.87J's
     if (first_ && settings_.getValue("memory387").isEmpty() && file("memory", kOldName).exists()) {
         settings_.setValue("memory387", owner);  // stays with it when more setup ROMs come
         if (wantedOs_.isEmpty()) wantedOs_ = kOldName;
@@ -681,8 +682,7 @@ void K2Processor::processBlock(juce::AudioBuffer<float>& audio, juce::MidiBuffer
         engine_->render(out, until - done);
         if (isNonRealtime()) drives_.finish(engine_->machine());
         engine_->midiOut([&](int frame, const uint8_t* data, int size) {
-            if (answersWanted_ > 0 && size >= 9 && size <= kAnswerSize && data[0] == 0xF0 && data[1] == 0x07 && data[3] == 0x78 && (data[4] == 2 || data[4] == 3 || data[4] == 5)) {
-                --answersWanted_;
+            if (size >= 9 && size <= kAnswerSize && data[0] == 0xF0 && data[1] == 0x07 && data[3] == 0x78 && (data[4] == 2 || data[4] == 3 || data[4] == 5) && takeWanted()) {
                 const auto place = answers_.write(1);
                 if (place.blockSize1) {
                     std::copy(data, data + size, answerBytes_[size_t(place.startIndex1)].begin());

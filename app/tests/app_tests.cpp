@@ -2079,6 +2079,21 @@ TEST(app_memory_of_1_1_0) {
     CHECK(p.os() == kNew && number(p) == 1 && old.existsAsFile());
 }
 
+TEST(app_memory_of_1_1_0_not_for_387j) {  // the old memory is v3.87C's: with only v3.87J there, it waits for v3.87C
+    if (noRoms() || !bothRoms().getChildFile("eng387j_hi.bin").exists()) return;
+    Folder f;
+    const auto dir = f.dir.getChildFile("roms 3.87J");
+    dir.createDirectory();
+    for (const auto& r : bothRoms().findChildFiles(juce::File::findFiles, false))
+        if (const auto n = r.getFileName(); !n.startsWith("eng") || n.startsWith("eng387j")) r.copyFileTo(dir.getChildFile(n));
+    useRoms(f, dir);
+    const auto old = write(f, "memory-3.87C.nv", savedRam387());
+    K2Processor p(true);
+    p.prepareToPlay(48000, 480);
+    CHECK(waitUntil([&] { return started(p); }, 300000) && p.os().startsWith("3.87J"));
+    CHECK(p.settings().getValue("memory387").isEmpty() && old.existsAsFile());
+}
+
 // v1.2TS is only for who has no memory yet: the others stay with the setup ROM that their version chose.
 TEST(app_update_keeps_the_setup_rom) {
     if (noRoms()) return;
@@ -2164,6 +2179,29 @@ TEST(app_208j) {  // with only the v2.08J engine ROMs, it starts v2.08J, on setu
     p.prepareToPlay(48000, 480);
     CHECK(waitUntil([&] { return started(p); }, 300000) && p.os() == "2.08J" && p.hasOs("2.08J") && !p.hasOs("3.87J-1.2TS"));
     CHECK(shows(p, "3rd World Order", 60));
+}
+
+TEST(app_old_os_with_k2000_plus) {  // K2000 + ROM in the folder takes v1.2TS's place: v3.01J can't read it, but keeps v1.0, v3.0 and v6.0
+    if (noRoms() || !bothRoms().getChildFile("eng301j_hi.bin").exists()) return;
+    Folder f;
+    const auto dir = f.dir.getChildFile("roms plus");
+    dir.createDirectory();
+    for (const auto& r : bothRoms().findChildFiles(juce::File::findFiles, false)) r.copyFileTo(dir.getChildFile(r.getFileName()));
+    const juce::File roms(K2_ROM_DIR);
+    for (const char* su : {"su1", "su3", "su6"})
+        for (const char* half : {"_hi.bin", "_lo.bin"}) roms.getChildFile(juce::String(su) + half).copyFileTo(dir.getChildFile(juce::String(su) + half));
+    const juce::File tool = juce::File(K2_DOCS_DIR).getSiblingFile("tools").getChildFile("build_k2000_plus_rom.py");
+    juce::ChildProcess python;
+    if (!python.start(juce::StringArray{"python", tool.getFullPathName(), roms.getChildFile("su_hi.bin").getFullPathName(), roms.getChildFile("su_lo.bin").getFullPathName(),
+                                        roms.getChildFile("suvx_hi.bin").getFullPathName(), roms.getChildFile("suvx_lo.bin").getFullPathName(), dir.getFullPathName()}) ||
+        !python.waitForProcessToFinish(120000) || python.getExitCode() != 0)
+        return;  // no Python here
+    useRoms(f, dir);
+    K2Processor p(false);
+    p.prepareToPlay(48000, 480);
+    CHECK(waitUntil([&] { return started(p); }, 300000));
+    CHECK(!p.hasOs("3.01J-1.2TS") && !p.hasOs("2.08J"));
+    CHECK(p.hasOs("3.01J-1.0") && p.hasOs("3.01J-3.0") && p.hasOs("3.01J-6.0") && p.hasOs("2.07C-1.0") && p.hasOs("2.07J-6.0"));
 }
 
 TEST(app_os_list) {  // each OS in the list of Settings starts, with the setup ROM now used where it takes one
