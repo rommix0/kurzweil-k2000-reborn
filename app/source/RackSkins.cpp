@@ -190,7 +190,7 @@ template <class Shade> void rim(Graphics& g, juce::Point<float> c, float radius,
             g.strokePath(arc, juce::PathStrokeType(width));
         }
 }
-float between(float a, std::initializer_list<std::pair<float, float>> points) {  // a line through points (degrees, value)
+float between(float a, std::initializer_list<std::pair<int, float>> points) {  // a line through points (whole degrees, value)
     a *= 180 / juce::MathConstants<float>::pi;
     auto last = *points.begin();
     for (const auto& p : points) {
