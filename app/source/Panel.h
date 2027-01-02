@@ -17,16 +17,29 @@ struct PanelItem {
     juce::Rectangle<float> area() const { return {x, y, w, h}; }
 };
 
+// Where everything is, for each of the three drawings: the K2000 Reborn one (black or indigo), and the two racks.
+struct PanelLayout {
+    std::vector<PanelItem> items;
+    juce::Rectangle<float> display, keys, wheel, meter;
+    juce::Point<float> midi;  // the light for incoming MIDI
+    float light;              // the radius of the lights
+    float blackKeys;                                     // their length
+    float sliderTop, sliderEnd, travelTop, travelEnd;    // of the sliders, and the wheels
+    float cutTop, cutEnd;                                // the strip that goes with the keyboard; what is below it moves up
+    juce::Rectangle<float> leds, buttons, sliders, disks;  // what is drawn again together
+};
+
 class Panel : public juce::AudioProcessorEditor, public juce::FileDragAndDropTarget, private juce::Timer {
 public:
     static constexpr float kWidth = 1200, kHeight = 560;
     explicit Panel(K2Processor&);
     ~Panel() override;
 
-    static const std::vector<PanelItem>& items();
-    static juce::Rectangle<float> display() { return {122, 62, 540, 144}; }
-    static juce::Rectangle<float> keys() { return {346, 330, 830, 190}; }
-    static juce::Rectangle<float> wheel() { return {880, 62, 100, 100}; }
+    static const PanelLayout& layout(Skin = Skin::Black);
+    static const std::vector<PanelItem>& items() { return layout().items; }
+    static juce::Rectangle<float> display() { return layout().display; }
+    static juce::Rectangle<float> keys() { return layout().keys; }
+    static juce::Rectangle<float> wheel() { return layout().wheel; }
     std::function<void(const k2::app::PanelEvent&)> post;  // to the engine; the checks listen here
     static constexpr float kBar = TopBar::kHeight;  // above the panel; the coordinates of the drawing start below it
     static float bar() { return kBar; }
@@ -46,6 +59,8 @@ public:
     void mouseDown(const juce::MouseEvent&) override;
     void mouseDrag(const juce::MouseEvent&) override;
     void mouseUp(const juce::MouseEvent&) override;
+    void mouseMove(const juce::MouseEvent&) override;
+    void mouseExit(const juce::MouseEvent&) override { point(-1); }
     void mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
     // The computer's Down and Up arrows hold the panel's plus and minus: in Program mode, the next or previous program.
     // Left and right, the digits with or without the number pad, Enter, Esc (Cancel), Backspace (CLR) are the panel's too.
@@ -57,17 +72,26 @@ public:
     void filesDropped(const juce::StringArray&, int x, int y) override;
 
 private:
-    // Without the keyboard this strip of the drawing is left out, and what is below it moves up.
-    static constexpr float kCutTop = 310, kCutEnd = 522;
+    const PanelLayout& now() const { return layout(skin_); }
+    // Without the keyboard a strip of the drawing is left out. It is as high in all drawings, so the window is the same.
     bool cut() const { return hidden_ && !settings_.isVisible() && !editor_.isVisible(); }  // the pages need the whole height
-    float height() const { return bar() + (cut() ? kHeight - (kCutEnd - kCutTop) : kHeight); }
+    float height() const { return bar() + (cut() ? kHeight - (now().cutEnd - now().cutTop) : kHeight); }
     void fit(int width);  // the window's shape to that
     juce::Point<float> at(const juce::MouseEvent& e) const { return e.position / (float(getWidth()) / kWidth) - juce::Point<float>(0, bar()); }
-    juce::Point<float> uncut(juce::Point<float> p) const { return cut() && p.y >= kCutTop ? p.translated(0, kCutEnd - kCutTop) : p; }
+    juce::Point<float> uncut(juce::Point<float> p) const { return cut() && p.y >= now().cutTop ? p.translated(0, now().cutEnd - now().cutTop) : p; }
     juce::Rectangle<float> onScreen(juce::Rectangle<float> r) const {
-        return (cut() && r.getY() >= kCutEnd ? r.translated(0, kCutTop - kCutEnd) : r).translated(0, bar()) * (float(getWidth()) / kWidth);
+        return (cut() && r.getY() >= now().cutEnd ? r.translated(0, now().cutTop - now().cutEnd) : r).translated(0, bar()) * (float(getWidth()) / kWidth);
     }
     void paintDrawing(juce::Graphics&);
+    bool rack() const { return skin_ >= Skin::K2500; }
+    void paintRack(juce::Graphics&);      // RackSkins.cpp, as all down to updateLights
+    void paintMeter(juce::Graphics&);
+    void paintMidiLight(juce::Graphics&);
+    static float dialAtFirst(Skin);
+    void paintDrives(juce::Graphics&);    // the three boxes in the floppy drive's case
+    void point(int drive);                // the mouse is over it; -1: none
+    void updateLights();                  // the meter
+    float travel(const PanelItem&) const;  // how far the mouse goes from one end to the other
     juce::Rectangle<float> handle(const PanelItem&) const;  // where the slider or wheel is now
     juce::RangedAudioParameter* parameter(const juce::String& id) const { return processor_.params().getParameter(id); }
     void redraw(juce::Rectangle<float>);
@@ -144,8 +168,11 @@ private:
     SettingsPage settings_;  // over all of it
     k2::app::Picture picture_;
     juce::Image image_;
-    bool dark_ = false;  // the display: light on blue
-    bool indigo_ = false;  // the case, as the K2VX's
+    Screen screen_ = Screen::Light;
+    Skin skin_ = Skin::Black;
+    juce::Image face_;       // of a rack, all that never changes, in the window's size
+    juce::Image dimple_;     // and the wheel's, which goes round but is lit from above all the same
+    int over_ = -1;          // the drive under the mouse
     bool hidden_ = false;  // the keyboard, with the sliders, wheels and pedals
     juce::String message_;
     bool on_ = false;  // there is an engine
@@ -171,4 +198,6 @@ private:
     bool focused_ = false;  // once shown, the panel takes the keyboard
     uint32_t midiSeen_ = 0;  // processor_.midiIn() when last looked at
     int midiLit_ = 0;        // timer ticks the MIDI light stays on
+    std::array<float, 2> level_{-100, -100};  // dB
+    std::array<int, 2> bars_{};
 };

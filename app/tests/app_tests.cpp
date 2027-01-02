@@ -1050,6 +1050,191 @@ TEST(app_panel_indigo) {  // chosen on the settings page, seen at once, and reme
     CHECK(click(again, "Black") && !isIndigo(again));
 }
 
+TEST(app_panel_racks) {  // James Whittaker's: the two with a drawing of their own: every button works there too, and what only they have
+    for (const Skin skin : {Skin::K2500, Skin::K2000}) {
+    Folder f(false);
+    K2Processor p(false);
+    Panel panel(p);
+    const auto click = [&](const char* text) {
+        for (auto* c : panel.settingsPage().getChildren())
+            if (auto* b = dynamic_cast<juce::TextButton*>(c); b && b->getButtonText() == text) return b->onClick(), panel.timerCallback(), true;
+        return false;
+    };
+    CHECK(click(skin == Skin::K2000 ? "Flat rack" : "Rack") && panel.getHeight() == juce::roundToInt(float(panel.getWidth()) * (560 + Panel::kBar) / 1200));
+    CHECK(skinOf(p.settings()) == skin && screenOf(p.settings()) == Screen::Light);
+    const auto& l = Panel::layout(skin);
+    const auto of = [&](const char* id) {
+        for (const auto& i : l.items)
+            if (std::string(i.id) == id) return i.area().getCentre();
+        CHECK(false);
+        return juce::Point<float>();
+    };
+    for (const auto& a : l.items) {
+        CHECK(juce::Rectangle<float>(Panel::kWidth, Panel::kHeight).contains(a.area()));
+        for (const auto& b : l.items) CHECK(&a == &b || !a.area().expanded(2).intersects(b.area()));
+    }
+    for (bool hidden : {false, true}) {
+        if (hidden) {
+            Mouse m(panel);
+            m.down(of("hideKeyboard"));
+            m.up();
+            CHECK(panel.getHeight() == juce::roundToInt(float(panel.getWidth()) * (348 + Panel::kBar) / 1200));
+        }
+        for (float scale : {.6f, 1.f, 1.7f}) {
+            panel.setSize(int(1200 * scale), int((Panel::kBar + (hidden ? 348 : 560)) * scale));
+            Mouse m(panel);
+            for (const auto& b : k2::kButtons) {
+                m.down(of(b.name));
+                CHECK(m.take() == (Sent{{0, int(b.code), 1}}));
+                m.up();
+                CHECK(m.take() == (Sent{{0, int(b.code), 0}}));
+            }
+        }
+    }
+    Mouse m(panel);
+    m.down(of("hideKeyboard"));
+    m.up();
+    panel.setSize(1200, 596);
+    set(p, "volume", 1);
+    m.down(of("volume"));
+    m.drag(of("volume") + juce::Point<float>(0, 75));
+    m.up();
+    CHECK(std::abs(get(p, "volume") - .5f) < .001f);
+    m.down({l.keys.getX() + 2, l.keys.getBottom() - 1});
+    m.up();
+    CHECK(m.take() == (Sent{{2, 36, 127}, {2, 36, 0}}));
+
+    // The three drives in the floppy drive's case: files dropped on a box go into that one.
+    const auto box = [&](const char* id) { return painted(panel).getClippedImage(juce::Rectangle<float>(200, 18).withCentre(of(id) + juce::Point<float>(20, Panel::kBar)).toNearestInt()).createCopy(); };
+    const auto same = [](const juce::Image& a, const juce::Image& b) {
+        for (int y = 0; y < a.getHeight(); ++y)
+            for (int x = 0; x < a.getWidth(); ++x)
+                if (a.getPixelAt(x, y) != b.getPixelAt(x, y)) return false;
+        return true;
+    };
+    const auto zero = box("scsi0"), one = box("scsi1");
+    juce::String err;
+    const auto disk = f.dir.getChildFile("big.img");
+    disk.replaceWithData(juce::MemoryBlock(4 << 20, true).getData(), 4 << 20);
+    panel.filesDropped({disk.getFullPathName()}, int(of("scsi1").x), int(of("scsi1").y + Panel::kBar));
+    CHECK(p.drives().text(k2::Drive::Scsi1) == "big.img" && p.drives().text(k2::Drive::Scsi0).isEmpty());
+    panel.timerCallback();
+    CHECK(!same(box("scsi1"), one) && same(box("scsi0"), zero));
+    CHECK(p.drives().eject(k2::Drive::Scsi1, err));
+    panel.timerCallback();
+    CHECK(same(box("scsi1"), one));
+    panel.mouseMove(m.event(of("scsi0"), false));
+    CHECK(!same(box("scsi0"), zero) && same(box("scsi1"), one));
+    panel.mouseExit(m.event(of("scsi0"), false));
+    CHECK(same(box("scsi0"), zero));
+
+    Panel again(p);  // remembered
+    const auto paper = [&](Panel& x) { return painted(x).getPixelAt(160, 110); };
+    CHECK(paper(again) == juce::Colour(0xffb9cfe8));
+    CHECK(click("Cyan") && paper(panel) == juce::Colour(0xff1fc4f2) && click("Dark blue") && paper(panel) == juce::Colour(0xff0050b8));
+    CHECK(click("Black") && skinOf(p.settings()) == Skin::Black && screenOf(p.settings()) == Screen::DarkBlue);  // the display stays as it was
+    }
+}
+
+TEST(app_skins_of_before) {  // settings that were saved when there were two of each
+    juce::PropertySet s;
+    CHECK(skinOf(s) == Skin::Black && screenOf(s) == Screen::Light);
+    s.setValue("darkDisplay", true);
+    s.setValue("indigo", true);
+    CHECK(skinOf(s) == Skin::Indigo && screenOf(s) == Screen::Blue);
+    s.setValue("skin", "black");
+    s.setValue("screen", "cyan");
+    CHECK(skinOf(s) == Skin::Black && screenOf(s) == Screen::Cyan);
+}
+
+TEST(app_panel_lights) {  // James Whittaker's: the meter and the MIDI light follow the sound and the messages; and how it all looks
+    if (noRoms()) return;
+    const struct { Skin skin; const char *name, *screen; } skins[] = {{Skin::Black, "black", "light"}, {Skin::Indigo, "indigo", "blue"}, {Skin::K2500, "k2500", "darkblue"}, {Skin::K2000, "k2000", "cyan"}};
+    for (const auto& k : skins) {
+    const auto& l = Panel::layout(k.skin);
+    Folder f;
+    K2Processor p(false);
+    p.settings().setValue("skin", k.name);
+    p.settings().setValue("screen", k.screen);
+    p.prepareToPlay(48000, 480);
+    Panel panel(p);
+    const auto dir = juce::File::getCurrentWorkingDirectory().getChildFile("build-app/panels");
+    dir.createDirectory();
+    const auto keep = [&](const char* name) {
+        juce::MemoryOutputStream png;
+        juce::PNGImageFormat().writeImageToStream(painted(panel), png);
+        dir.getChildFile(juce::String(name).replace("original", k.name)).replaceWithData(png.getData(), png.getDataSize());
+    };
+    const auto light = [&] { return painted(panel).getPixelAt(int(l.midi.x), int(l.midi.y + Panel::kBar) + 1).getRed(); };
+    const auto meter = [&] { return brightness(painted(panel), l.meter.translated(0, Panel::kBar).toNearestInt()); };
+    play(p, 20);
+    for (int i = 0; i < 90; ++i) panel.timerCallback();
+    const float quiet = meter();
+    CHECK(light() < 160);
+    keep("original-100.png");
+    play(p, 40, {{0, juce::MidiMessage::programChange(1, 2)}, {20, note(true, 48)}, {20, note(true, 55)}, {20, note(true, 60)}, {20, note(true, 64)}});
+    panel.timerCallback();
+    CHECK(light() > 200 && meter() > quiet + .04f);
+    panel.setSize(2400, 1192);
+    keep("original-200.png");
+    panel.setSize(1200, 596);
+    for (int i = 0; i < 150; ++i) panel.timerCallback();  // no more sound is asked for
+    CHECK(light() < 160 && std::abs(meter() - quiet) < .001f);
+    p.params().getParameter("volume")->setValueNotifyingHost(.3f);
+    {  // some buttons held down, and a disk with a long name
+        juce::String err;
+        const auto disk = f.dir.getChildFile("K2000 Orchestral Strings and Brass Library Disk 01.img");
+        CHECK(p.drives().createEmpty(k2::Drive::Floppy, disk, err));
+        panel.setSize(2400, 1192);
+        Mouse held(panel);
+        for (const auto& i : l.items)
+            if (std::string(i.id) == "up") held.down(i.area().getCentre());
+        panel.timerCallback();
+        keep("original-held.png");
+        held.up();
+        CHECK(p.drives().eject(k2::Drive::Floppy, err));
+    }
+    panel.setSize(2400, 1192);
+    const auto wheel = l.wheel;
+    const float first = k.skin == Skin::K2000 ? 2.5f : 0, out = k.skin == Skin::K2000 ? 35.f : 37.f;
+    if (k.skin >= Skin::K2500) for (int turn = 0; turn < 4; ++turn) {  // the dimple goes round, and stays a hollow lit from above: dark on top, bright below
+        const auto image = painted(panel);
+        const auto at = wheel.getCentre().getPointOnCircumference(out, first + float(turn) * juce::MathConstants<float>::halfPi) * 2 + juce::Point<float>(0, 2 * Panel::kBar);
+        const auto side = [&](float y) { return brightness(image, juce::Rectangle<float>(12, 8).withCentre(at.translated(0, y)).toNearestInt()); };
+        CHECK(side(12) > side(-16) + .2f);
+        keep(("original-dial" + juce::String(turn) + ".png").toRawUTF8());
+        Mouse hand(panel);
+        hand.down(wheel.getCentre().getPointOnCircumference(30, 1));
+        for (int i = 1; i <= 9; ++i) hand.drag(wheel.getCentre().getPointOnCircumference(30, 1 + float(i) * juce::MathConstants<float>::pi / 18));
+        hand.up();
+    }
+    panel.setSize(720, 358);
+    keep("original-60.png");
+    panel.setSize(1200, 596);
+    panel.settingsPage().open();
+    keep("original-settings.png");
+    panel.settingsPage().setVisible(false);
+    Mouse m(panel);
+    for (const auto& i : l.items)
+        if (std::string(i.id) == "hideKeyboard") m.down(i.area().getCentre());
+    m.up();
+    keep("original-hidden.png");
+    panel.openPage(TopBar::Browser);
+    CHECK(waitUntil([&] { p.patches().update(); return !p.patches().reading() && !p.patches().all().empty(); }, 30000));
+    panel.browserPage().search().setText("bass", true);
+    panel.browserPage().search().onTextChange();
+    keep("original-browser-hidden.png");
+    m.panel.openPage(TopBar::Main);
+    p.settings().setValue("hideKeyboard", false);
+    Panel whole(p);
+    whole.openPage(TopBar::Browser);
+    juce::MemoryOutputStream png;
+    juce::PNGImageFormat().writeImageToStream(painted(whole), png);
+    dir.getChildFile(juce::String(k.name) + "-browser.png").replaceWithData(png.getData(), png.getDataSize());
+    }
+}
+
+
 TEST(app_editor_colour) {  // chosen on the settings page, and remembered
     Folder f(false);
     K2Processor p(false);
@@ -1113,17 +1298,17 @@ TEST(app_panel_pairs) {
     K2Processor p(false);
     Panel panel(p);
     Mouse m(panel);
-    const auto look = [&](const char* id) {
-        const auto r = juce::Rectangle<int>(8, 8).withCentre(middle(id).toInt()).translated(-12, int(Panel::kBar));
+    const auto look = [&](const char* id) {  // the top of the cap, which goes down into its hole when pressed
+        const auto r = juce::Rectangle<int>(10, 2).withCentre(middle(id).toInt()).translated(-8, int(Panel::kBar) - 7);
         return brightness(painted(panel), r);
     };
     const float rest = look("soft2");
     for (const char* id : {"soft1", "soft2"}) {
         m.down(middle(id), true);
-        CHECK(look("soft1") > rest + .1f && look("soft2") > rest + .1f && look("soft3") < rest + .1f);
+        CHECK(look("soft1") < rest - .05f && look("soft2") < rest - .05f && look("soft3") > rest - .05f);
         m.up();
         CHECK(m.take() == (Sent{{0, 0x28, 1}, {0, 0x28, 0}}));
-        CHECK(look("soft1") < rest + .1f);
+        CHECK(look("soft1") > rest - .05f);
     }
     m.down(middle("enter"), true);
     m.up();
@@ -1408,7 +1593,7 @@ TEST(app_panel_dark_display) {
     {
         Panel panel(p);
         CHECK(rightPixels(panel, false));
-        CHECK(click(panel, "Dark"));
+        CHECK(click(panel, "Blue"));
         panel.timerCallback();
         CHECK(rightPixels(panel, true));
         juce::MemoryOutputStream png;
@@ -2876,7 +3061,7 @@ TEST(app_rename_at_the_top) {  // a double click on the name or F2, a card for t
     if (noRoms()) return;
     for (const char* os : {kNew, "1.0C"}) {
         Running r(os);
-        // ponytail: James runs this in the K2000 rack skin too; that comes with the skins (step 4)
+        r.p.settings().setValue("skin", os == kNew ? "black" : "k2000");  // in any skin
         r.p.patches().choose(123);
         r.look();
         auto& bar = r.panel->topBar();
@@ -3264,23 +3449,25 @@ TEST(app_names_at_once) {  // the bar has the name from the display while the li
 
 TEST(app_pages_cover_the_panel) {  // the mouse on a page does nothing on the panel behind it
     if (noRoms()) return;
-    {  // the skins come in step 4
+    for (const char* skin : {"black", "indigo", "k2500", "k2000"}) {
         Running r(kNew);
+        r.p.settings().setValue("skin", skin);
         r.p.patches().choose(50);
         r.look();
+        const auto& l = Panel::layout(skinOf(r.p.settings()));
         juce::MouseWheelDetails down{0, -.5f, false, false, false};
-        const auto at = Panel::display().getCentre();
-        CHECK(r.wheel(at, down) && r.wheel(Panel::wheel().getCentre(), down));
+        const auto at = l.display.getCentre();
+        CHECK(r.wheel(at, down) && r.wheel(l.wheel.getCentre(), down));
         const float volume = get(r.p, "volume");
         juce::Point<float> knob;
-        for (const auto& i : Panel::items())
+        for (const auto& i : l.items)
             if (std::string(i.id) == "volume") knob = i.area().getCentre();
         const auto nothing = [&] {
-            CHECK(!r.wheel(at, down) && !r.wheel(Panel::wheel().getCentre(), down));
+            CHECK(!r.wheel(at, down) && !r.wheel(l.wheel.getCentre(), down));
             const auto post = r.panel->post;
             {
                 Mouse m(*r.panel);
-                for (const auto& i : Panel::items()) {
+                for (const auto& i : l.items) {
                     if (i.area().getCentre().y > 300) continue;  // the browser leaves the keyboard, which can be seen
                     m.down(i.area().getCentre());
                     m.drag(i.area().getCentre() + juce::Point<float>(0, -30));

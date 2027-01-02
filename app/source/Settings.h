@@ -8,6 +8,12 @@
 
 class K2Processor;
 
+// Two choices that don't depend on each other: how the case looks, and the display in it.
+enum class Skin { Black, Indigo, K2500, K2000 };  // the last two are racks with a drawing of their own, in RackSkins.cpp
+enum class Screen { Light, Blue, DarkBlue, Cyan };
+Skin skinOf(const juce::PropertySet&);
+Screen screenOf(const juce::PropertySet&);
+
 struct PageLook : juce::LookAndFeel_V4 {
     juce::Font getTextButtonFont(juce::TextButton&, int) override { return letters->slanted(15); }
     juce::Font getComboBoxFont(juce::ComboBox&) override { return letters->slanted(15); }
@@ -37,8 +43,8 @@ private:
     juce::ComboBox versions_;  // k2::app::kEngines
     static constexpr const char* kSetups[] = {"VX", "1.0", "1.2TS", "6.0", "4.0", "3.0"};  // as in the names of kOsVersions
     std::array<juce::TextButton, 6> setups_;  // on the OS that versions_ shows
-    std::array<juce::TextButton, 2> looks_;   // of the display: light, dark
-    std::array<juce::TextButton, 2> colours_;  // of the case: black, indigo
+    std::array<juce::TextButton, 4> looks_;    // of the display: as Screen
+    std::array<juce::TextButton, 4> colours_;  // of the case: as Skin
     std::array<juce::TextButton, 6> accents_;  // the editor's colour: kAccents
     std::array<juce::TextButton, 4> boosts_;  // as the parameter's choices
     std::unique_ptr<juce::FileChooser> chooser_;

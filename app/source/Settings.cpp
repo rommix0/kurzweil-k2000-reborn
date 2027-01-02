@@ -5,8 +5,25 @@
 #include "app/rom_id.h"
 
 namespace {
+constexpr const char *kSkins[] = {"black", "indigo", "k2500", "k2000"}, *kScreens[] = {"light", "blue", "darkblue", "cyan"};
+int oneOf(const juce::PropertySet& s, const char* key, const char* const (&names)[4]) {
+    const auto value = s.getValue(key);
+    for (int i = 0; i < 4; ++i)
+        if (value == names[i]) return i;
+    return -1;
+}
 constexpr juce::uint32 kAccents[] = {0xff00ff6e, 0xff00d8ff, 0xff4f8cff, 0xffb36bff, 0xffff4f5a, 0xffffb000};  // the editor's colours
 }  // namespace
+
+// Before there were four of each, these were kept in other words.
+Skin skinOf(const juce::PropertySet& s) {
+    if (const int i = oneOf(s, "skin", kSkins); i >= 0) return Skin(i);
+    return s.getBoolValue("indigo") ? Skin::Indigo : Skin::Black;
+}
+Screen screenOf(const juce::PropertySet& s) {
+    if (const int i = oneOf(s, "screen", kScreens); i >= 0) return Screen(i);
+    return s.getBoolValue("darkDisplay") ? Screen::Blue : Screen::Light;
+}
 
 SettingsPage::SettingsPage(K2Processor& p) : processor_(p) {
     setLookAndFeel(&look_);
@@ -47,20 +64,21 @@ SettingsPage::SettingsPage(K2Processor& p) : processor_(p) {
         setVisible(false);
     };
     for (size_t i = 0; i < looks_.size(); ++i) {
-        looks_[i].setButtonText(i ? "Dark" : "Light");
+        looks_[i].setButtonText(std::array{"Light", "Blue", "Dark blue", "Cyan"}[i]);
         looks_[i].onClick = [this, i] {
             auto& s = processor_.settings();
             processor_.reloadSettings();
-            s.setValue("darkDisplay", i > 0);
+            s.setValue("screen", kScreens[i]);
             showChoices();
         };
     }
     for (size_t i = 0; i < colours_.size(); ++i) {
-        colours_[i].setButtonText(i ? "Indigo" : "Black");
+        colours_[i].setButtonText(std::array{"Black", "Indigo", "Rack", "Flat rack"}[i]);
         colours_[i].onClick = [this, i] {
             auto& s = processor_.settings();
             processor_.reloadSettings();
-            s.setValue("indigo", i > 0);
+            s.setValue("screen", kScreens[size_t(screenOf(s))]);  // which stays as it is, whatever the case
+            s.setValue("skin", kSkins[i]);
             showChoices();
             repaint();
         };
@@ -103,8 +121,8 @@ SettingsPage::SettingsPage(K2Processor& p) : processor_(p) {
 SettingsPage::~SettingsPage() { setLookAndFeel(nullptr); }
 
 void SettingsPage::showChoices() {
-    for (size_t i = 0; i < looks_.size(); ++i) looks_[i].setToggleState(processor_.settings().getBoolValue("darkDisplay") == (i > 0), juce::dontSendNotification);
-    for (size_t i = 0; i < colours_.size(); ++i) colours_[i].setToggleState(processor_.settings().getBoolValue("indigo") == (i > 0), juce::dontSendNotification);
+    for (size_t i = 0; i < looks_.size(); ++i) looks_[i].setToggleState(screenOf(processor_.settings()) == Screen(i), juce::dontSendNotification);
+    for (size_t i = 0; i < colours_.size(); ++i) colours_[i].setToggleState(skinOf(processor_.settings()) == Skin(i), juce::dontSendNotification);
     const auto* boost = processor_.params().getRawParameterValue("boost");
     for (size_t i = 0; i < accents_.size(); ++i) accents_[i].setToggleState(accent() == juce::Colour(kAccents[i]), juce::dontSendNotification);
     for (size_t i = 0; i < boosts_.size(); ++i) boosts_[i].setToggleState(juce::roundToInt(boost->load()) == int(i), juce::dontSendNotification);
@@ -165,7 +183,7 @@ void SettingsPage::resized() {
 }
 
 void SettingsPage::paint(juce::Graphics& g) {
-    g.fillAll(juce::Colour(processor_.settings().getBoolValue("indigo") ? 0xf81f2446 : 0xf8202328));
+    g.fillAll(juce::Colour(skinOf(processor_.settings()) == Skin::Indigo ? 0xf81f2446 : 0xf8202328));
     const auto line = [&](const juce::String& text, int x, int y, int size, juce::uint32 colour) {
         g.setColour(juce::Colour(colour));
         g.setFont(look_.letters->regular(float(size)));
@@ -192,7 +210,6 @@ void SettingsPage::paint(juce::Graphics& g) {
     line("Color", 660, 327, 15, 0xfff2eddc);
     line("Editor", 80, 497, 15, 0xfff2eddc);
     line("Its color.", 465, 497, 15, 0xfff2eddc);
-    line("Indigo as on the K2VX.", 940, 327, 15, 0xfff2eddc);
     line(processor_.isStandalone() ? "Audio and MIDI devices: the Options button at the top of the window. The memory is saved every minute and on closing."
                                    : "The K2000's memory and samples are saved in the DAW's project, and which disks are in the drives.", 80, 366, 15, 0xfff2eddc);
     line("On the panel: drag a held key downward to press it harder. A right click presses a button together with its neighbour (arrows, Chan/Bank, plus and minus, soft 1+2, 3+4, 5+6), "

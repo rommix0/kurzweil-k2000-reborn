@@ -136,11 +136,14 @@ The bar above the panel is James Whittaker's too:
 **Settings** has these choices:
 
 - **OS** and **Setup**: the machine version, and under OS v3.87C the Setup ROM (see section 4).
-- **Display**: light (dark letters on pale blue) or dark (pale letters on blue, as on a K2500 with its light on).
+- **Display**: light (dark letters on pale blue), blue (pale letters on blue, as on a K2500 with its light on), dark blue, or
+  cyan.
 - **Level**: raises the mix by 6, 12 or 18 dB and holds the peaks below full scale. The K2000's programs differ a lot in
   level, by up to 20 dB between two pads; +12 or +18 dB helps with the soft ones. At 0 dB nothing is held: with the volume
   fully up, the loudest passages go over full scale. Projects saved before this choice existed open at 0 dB.
-- **Color**: black, or indigo as on the K2VX, with a blue panel and a black wheel. The sound and the display stay the same.
+- **Color**: black; indigo as on the K2VX, with a blue panel and a black wheel; or one of two rack panels of brushed metal
+  after James Whittaker's, Rack and Flat rack, where the volume is a knob and a meter shows the level. The sound and the
+  display stay the same.
 
 The volume starts at 80 %. The outputs A to D always carry the K2000's own level. They are the parts of the mix: A comes with
 its effect, and **OutA->Mix** and **OutB->Mix** on the K2000's Master page make A and B mono here too. (On the real one the

@@ -15,6 +15,9 @@
   put it right with a click. The Browser finds programs by bank, type, favorite, name or number. Typing letters finds a
   program; the computer's digits, Enter, Esc, Backspace, Left and Right work the panel's buttons. The window is 36 pixels
   taller, and the second machine that reads the list of programs starts with it again.
+- James Whittaker's two rack panels, Rack and Flat rack, next to Black and Indigo in Settings, without their names; the
+  display has four colors of its own. Every panel has a level meter at the top right, and its buttons are key caps that
+  go down when pressed.
 - A MIDI light under the arrow buttons blinks when MIDI comes in, from the host or a MIDI port. MIDI clock and active
   sensing, which some keyboards send all the time, leave it dark.
 - Less CPU, the same sound: the sample chip reads the 16 words around a voice's place in one plain loop when none of them wraps,

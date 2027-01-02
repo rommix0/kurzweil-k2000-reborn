@@ -26,7 +26,7 @@ juce_add_binary_data(k2_fonts HEADER_NAME Fonts.h NAMESPACE Fonts SOURCES resour
   resources/fonts/NimbusSansNarrow-Oblique.otf resources/fonts/NimbusSansNarrow-BoldOblique.otf)
 set_target_properties(k2_fonts PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
-set(K2_APP_SOURCES source/Processor.cpp source/Drives.cpp source/Panel.cpp source/Patches.cpp source/ProgramEdit.cpp source/MidiLearn.cpp source/Settings.cpp
+set(K2_APP_SOURCES source/Processor.cpp source/Drives.cpp source/Panel.cpp source/RackSkins.cpp source/Patches.cpp source/ProgramEdit.cpp source/MidiLearn.cpp source/Settings.cpp
   source/Browser.cpp source/Editor.cpp source/Card.cpp source/FlatButton.cpp)
 set(K2_APP_DEFS K2_VERSION="1.4.0" JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0
   JUCE_PLUGINHOST_VST3=1)  # for app_vst3_loads

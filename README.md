@@ -12,7 +12,7 @@ programs and the editing are those of the real machine.
 
 - Runs OS v3.87C, v3.87J, v3.54C, v3.54J, v3.01J, v2.08J, v2.07C, v2.07J or v1.0C. The ROMs of one version are enough; with more, Settings switches between them.
 - 24 voices, all 31 algorithms, the effects and the sequencer.
-- The whole front panel: display (light or dark), a black or indigo case, buttons, Alpha Wheel, five octaves of keys, wheels, pressure, pedals.
+- The whole front panel: display in four colors, a black or indigo case or two rack panels, buttons, Alpha Wheel, five octaves of keys, wheels, pressure, pedals.
 - MIDI in and out, and the DAW's clock.
 - Five stereo outputs: the mix, and the output pairs A to D.
 - Base PCM sample ROM plus optional RM-1 Orchestral and RM-2 Contemporary expansion ROMs.
