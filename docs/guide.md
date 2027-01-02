@@ -112,7 +112,8 @@ allow it: your ROM files or disks are there.
   Held, they repeat as the real buttons do. Click the panel first if the keys go elsewhere; a DAW may keep them for itself.
 - **Keyboard** hides the keys, sliders, wheels and pedals, and shows them again. The drives stay, under the buttons.
 - **Prog Info** shows the program selected on the Program page, read only: its effect, and for each layer the keys,
-  velocities, keymap, pitch, algorithm and output. The app asks the OS for it over SysEx, about once a second, so the page
+  velocities, keymap, pitch, algorithm, output and amp envelope, then each ASR, LFO, FUN and envelope the layer uses, with
+  what it drives. The app asks the OS for it over SysEx, about once a second, so the page
   follows when the arrow keys choose another program. A program of many layers takes a few seconds to come.
 - Drag a corner to change the size.
 

@@ -1,6 +1,10 @@
 #include "app/program_view.h"
 
+#include <algorithm>
+#include <functional>
 #include <cstdio>
+#include <map>
+#include <set>
 #include <vector>
 
 namespace k2::app {
@@ -92,14 +96,164 @@ std::string functionName(int code) {
 // The blocks where a function starts, bit 0 = F1, for algorithms 1 to 31 (the keys of KurzFiler's ALGORITHMS).
 constexpr uint8_t kStarts[32] = {0, 9, 13, 5, 13, 13, 13, 13, 15, 15, 15, 15, 15, 15, 7, 7, 11, 11, 11, 11, 15, 15, 15, 15, 15, 7, 15, 15, 15, 15, 15, 7};
 
+// A value on one of the instrument's scales: start, then each run adds step count times (KurzFiler's SCALES).
+int walk(int v, std::initializer_list<std::pair<int, int>> runs, int n) {
+    for (const auto& [step, count] : runs)
+        for (int i = 0; i < count && n > 0; ++i, --n) v += step;
+    return v;
+}
 // The instrument's cents for the pitch bend range ('ct' scale): the value for 0 to 123, mirrored below 0.
 int cents(int raw) {
-    static const int runs[][2] = {{1, 20}, {2, 15}, {5, 10}, {10, 10}, {20, 10}, {50, 12}, {100, 40}, {300, 1}, {200, 1}, {500, 2}, {200, 1}, {500, 1}};
-    int v = 0, n = raw < 0 ? -raw : raw;
-    for (const auto& r : runs)
-        for (int i = 0; i < r[1] && n > 0; ++i, --n) v += r[0];
+    const int v = walk(0, {{1, 20}, {2, 15}, {5, 10}, {10, 10}, {20, 10}, {50, 12}, {100, 40}, {300, 1}, {200, 1}, {500, 2}, {200, 1}, {500, 1}},
+                       raw < 0 ? -raw : raw);
     return raw < 0 ? -v : v;
 }
+// An envelope or ASR time ('time' scale, in ms), shown in seconds with two decimals unless it needs three.
+std::string seconds(int raw) {
+    const int ms = walk(0, {{2, 1}, {3, 1}, {5, 1}, {10, 1}, {20, 99}, {40, 75}, {100, 50}, {500, 10}, {1000, 10}, {5000, 7}}, raw);
+    char b[16];
+    std::snprintf(b, sizeof b, ms % 10 ? "%.3fs" : "%.2fs", ms / 1000.0);
+    return b;
+}
+std::string hertz(int raw) {  // 'lfoRate', in hundredths
+    char b[16];
+    std::snprintf(b, sizeof b, "%.2fHz", walk(0, {{1, 20}, {5, 16}, {10, 90}, {20, 50}, {50, 10}}, raw) / 100.0);
+    return b;
+}
+// Control sources by number (KurzFiler's SOURCES); 133 to 251 are the constants -0.99 to 0.99.
+const char* const kSources[] = {
+    "OFF", "MWheel", "Breath", "MIDI03", "Foot", "PortTim", "Data", "Volume", "Balance", "MIDI09", "Pan", "Express", "MIDI12", "MIDI13", "MIDI14",
+    "MIDI15", "Ctl A", "Ctl B", "Ctl C", "Ctl D", "MIDI20", "MIDI21", "MIDI22", "MIDI23", "MIDI24", "MIDI25", "MIDI26", "MIDI27", "MIDI28", "MIDI29",
+    "MIDI30", "MIDI31", "Chan St", "MPress", "BMPress", "PWheel", "Bi-Mwl", "AbsPwl", "GASR2", "GFUN2", "GLFO2", "GLFO2ph", "GFUN4", "Vol Ctl",
+    "Pan Ctl", "Bal Ctl", "ChanCnt", "A Clk4", "~AClk4", "B Clk4", "-BClk4", "A Clk2", "~AClk2", "B Clk2", "-BClk2", "Sync St", "AClock", "~A Clk",
+    "BClock", "-B Clk", "GPhas1", "GPhas2", "GRand1", "GRand2", "Sustain", "PortSw", "SostPd", "SoftPd", "MIDI68", "FrezPd", "MIDI70", "MIDI71",
+    "MIDI72", "MIDI73", "MIDI74", "LegatoSW", "MIDI76", "MIDI77", "MIDI78", "MIDI79", "Ctl E", "Ctl F", "Ctl G", "Ctl H", "MIDI84", "MIDI85",
+    "MIDI86", "MIDI87", "MIDI88", "MIDI89", "MIDI90", "FX Depth", "MIDI92", "MIDI93", "MIDI94", "MIDI95", "Note St", "Key St", "KeyNum", "BKeyNum",
+    "AttVel", "InvAVel", "PPress", "BPPress", "RelVel", "Bi-AVel", "VTRIG1", "VTRIG2", "RandV1", "RandV2", "ASR1", "ASR2", "FUN1", "FUN2", "LFO1",
+    "LFO1ph", "LFO2", "LFO2ph", "FUN3", "FUN4", "AMPENV", "ENV2", "ENV3", "Loop St", "PB Rate", "Atk State", "Rel State", "ON", "-ON", "GKeyNum",
+    "GAttVel", "GLowKey", "GHiKey"};
+std::string source(int v) {
+    if (v < int(std::size(kSources))) return kSources[v];
+    if (v > 251) return "source " + std::to_string(v);
+    const int i = v - 133, c = walk(0, {{1, 10}, {2, 40}, {1, 9}}, i < 59 ? 59 - i : i - 59);
+    char b[16];
+    std::snprintf(b, sizeof b, "%.2f", (i < 59 ? -c : c) / 100.0);
+    return b;
+}
+const Function kShapes[] = {{0, "None"}, {1, "Sine"}, {2, "+Sine"}, {3, "Square"}, {4, "+Square"}, {5, "Triangle"}, {6, "+Triangle"},
+    {7, "Rise Saw"}, {8, "+Rise Saw"}, {9, "Fall Saw"}, {10, "+Fall Saw"}, {20, "3 Step"}, {21, "+3 Step"}, {22, "4 Step"}, {23, "+4 Step"},
+    {24, "5 Step"}, {25, "+5 Step"}, {26, "6 Step"}, {27, "+6 Step"}, {28, "7 Step"}, {29, "+7 Step"}, {30, "8 Step"}, {31, "+8 Step"},
+    {34, "10 Step"}, {35, "+10 Step"}, {38, "12 Step"}, {39, "+12 Step"}};
+const Function kFuns[] = {{0, "None"}, {1, "a+b"}, {2, "a-b"}, {3, "(a+b)/2"}, {4, "a/2+b"}, {5, "a/4+b/2"}, {6, "(a+2b)/3"}, {9, "a*b"},
+    {10, "-a*b"}, {13, "a*10^b"}, {16, "|a+b|"}, {17, "|a-b|"}, {18, "min(a,b)"}, {19, "max(a,b)"}, {47, "ramp(f=a+b)"}, {48, "ramp(f=a-b)"},
+    {49, "ramp(f=(a+b)/2)"}, {53, "ramp(f=(a+b)/4)"}, {50, "ramp(f=a*b)"}, {51, "ramp(f=-a*b)"}, {52, "ramp(f=a*10^b)"}, {54, "a(y+b)"},
+    {57, "y+a(y+b)"}, {25, "b/(1-a)"}, {55, "ay+b"}, {56, "(a+1)y+b"}, {58, "a|y|+b"}, {27, "a(b-y)"}, {22, "lowpass(f=a,b)"},
+    {23, "hipass(f=a,b)"}, {29, "(a+b)^2"}, {41, "a AND b"}, {42, "a OR b"}, {43, "b > a"}, {61, "Sample B On A"}, {62, "Sample B On ~A"},
+    {63, "Track B While A"}, {69, "Track B While ~A"}, {20, "Quantize B To A"}, {31, "sin(a+b)"}, {32, "cos(a+b)"}, {33, "tri(a+b)"},
+    {35, "warp1(a,b)"}, {36, "warp2(a,b)"}, {37, "warp3(a,b)"}, {38, "warp4(a,b)"}, {39, "warp8(a,b)"}, {64, "diode(a-b)"},
+    {65, "diode(a-b+.5)"}, {66, "diode(a-b-.5)"}, {67, "diode(a-b+.25)"}, {68, "diode(a-b-.25)"}};
+std::string lookup(const Function* table, size_t count, int code) {
+    for (size_t i = 0; i < count; ++i)
+        if (table[i].code == code) return table[i].name;
+    return "type " + std::to_string(code);
+}
+
+// A layer's segment by tag: the segments are always there, in this order.
+const uint8_t* segment(const uint8_t* at, int tag) {
+    static const int order[][2] = {{9, 15}, {16, 7}, {17, 7}, {24, 3}, {25, 3}, {20, 7}, {21, 7}, {26, 3}, {27, 3},
+                                   {32, 15}, {33, 15}, {34, 15}, {35, 15}, {64, 31}, {80, 15}, {81, 15}, {82, 15}, {83, 15}};
+    for (const auto& o : order) {
+        if (o[0] == tag) return at;
+        at += 1 + o[1];
+    }
+    return nullptr;
+}
+// The program's own copies of the shared modulators, used when Globals is on.
+const uint8_t* globalSegment(const uint8_t* d, int tag) {
+    switch (tag) {
+        case 17: return d + 16;
+        case 25: return d + 24;
+        case 21: return d + 28;
+        case 27: return d + 36;
+    }
+    return nullptr;
+}
+
+// The modulators: their segment, their number as a control source (and the global one), the bytes that take a source.
+struct Mod {
+    const char* name;
+    int tag, src, phase, global, globalPhase;
+};
+const Mod kMods[] = {{"ASR1", 16, 110, 0, 0, 0}, {"ASR2", 17, 111, 0, 38, 0}, {"LFO1", 20, 114, 115, 0, 0}, {"LFO2", 21, 116, 117, 40, 41},
+                     {"FUN1", 24, 112, 0, 0, 0}, {"FUN2", 25, 113, 0, 39, 0}, {"FUN3", 26, 118, 0, 0, 0}, {"FUN4", 27, 119, 0, 42, 0},
+                     {"ENV2", 34, 121, 0, 0, 0}, {"ENV3", 35, 122, 0, 0, 0}};
+std::vector<int> inputs(int tag) {
+    if (tag < 24) return {2};  // ASR trigger, LFO rate control
+    if (tag < 28) return {2, 3};
+    return {};
+}
+// Who uses each control source: the places that read it, by name.
+using Uses = std::map<int, std::vector<std::string>>;
+void use(Uses& u, int src, const std::string& who) {
+    auto& v = u[src];
+    if (std::find(v.begin(), v.end(), who) == v.end()) v.push_back(who);
+}
+std::string users(const Uses& u, int src, int phase) {
+    std::vector<std::string> all;
+    for (int s : {src, phase})
+        if (s && u.count(s))
+            for (const auto& w : u.at(s))
+                if (std::find(all.begin(), all.end(), w) == all.end()) all.push_back(w);
+    std::string t;
+    for (const auto& w : all) t += (t.empty() ? "" : ", ") + w;
+    return t;
+}
+// Adds what feeds the modulators in use, until nothing new turns up. Global: the shared ones, by their global numbers.
+void spread(Uses& u, const std::function<const uint8_t*(int)>& seg, bool global, bool globalsOn) {
+    std::set<int> done;
+    for (bool grew = true; grew;) {
+        grew = false;
+        for (const auto& m : kMods) {
+            const int s = global ? m.global : m.src, ph = global ? m.globalPhase : m.phase;
+            if (!s || (!global && globalsOn && m.global) || done.count(m.tag) || !(u.count(s) || (ph && u.count(ph)))) continue;
+            done.insert(m.tag);
+            for (int b : inputs(m.tag)) use(u, seg(m.tag)[b], (global ? "G" : "") + std::string(m.name));
+            grew = true;
+        }
+    }
+}
+std::string envelope(const uint8_t* s, bool amp) {
+    static const char* names[] = {"Att1", "Att2", "Att3", "Dec1", "Rel1", "Rel2", "Rel3"};
+    std::string t;
+    for (int i = 0; i < 7; ++i) {
+        if (!s[3 + 2 * i] && i != 0 && i != 3 && i != 4) continue;  // Att2, Att3, Rel2, Rel3 do nothing with no time
+        t += (t.empty() ? "" : ", ") + std::string(names[i]) + " " + seconds(s[3 + 2 * i]);
+        if (!(amp && i == 6)) t += " to " + std::to_string(amp ? s[2 + 2 * i] : int(int8_t(s[2 + 2 * i]))) + "%";
+    }
+    static const char* loops[] = {"", "segment 1", "segment 2", "segment 3", "", "segment 1 both ways", "segment 2 both ways", "segment 3 both ways"};
+    if (*loops[s[1] & 7])
+        t += "; loops " + std::string(loops[s[1] & 7]) + (s[1] >> 3 ? ", " + std::to_string(s[1] >> 3) + " times" : " forever");
+    return t;
+}
+std::string describeMod(const Mod& m, const uint8_t* s, const std::string& name) {
+    std::string t = "  " + name + "  ";
+    if (m.tag < 20) {
+        static const char* modes[] = {"Normal", "Hold", "Repeat", "mode 3"};
+        t += "trigger " + source(s[2]) + ", " + modes[s[3] & 3] + ", delay " + seconds(s[4]) + ", attack " + seconds(s[5]) + ", release " +
+             seconds(s[7]);
+    } else if (m.tag < 24) {
+        static const char* phases[] = {"0", "90", "180", "270"};
+        t += lookup(kShapes, std::size(kShapes), s[6]) + ", " + hertz(s[3]);
+        if (s[2]) t += " to " + hertz(s[4]) + " by " + source(s[2]);
+        t += ", phase " + std::string(phases[s[5] & 3]) + " degrees";
+    } else if (m.tag < 28) {
+        t += lookup(kFuns, std::size(kFuns), s[1]) + ", a " + source(s[2]) + ", b " + source(s[3]);
+    } else {
+        t += envelope(s, false);
+    }
+    return t;
+}
+
 std::string note(int n) {
     static const char* names[] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
     return names[n % 12] + std::to_string(n / 12 - 1);
@@ -150,18 +304,44 @@ std::string describeProgram(const uint8_t* m, size_t size) {
                   pgm[3] & 2 ? "On" : "Off", pgm[3] & 4 ? "On" : "Off");
     add(line);
 
+    // Who uses what, layer by layer; the layers' uses of the global modulators count for the program.
+    const bool globalsOn = pgm[3] & 4;
+    std::vector<Uses> layerUses(static_cast<size_t>(layers));
+    Uses programUses;
+    use(programUses, pgm[6], "Effect mix");
+    use(programUses, pgm[9], "Effect");
+    use(programUses, pgm[13], "Effect");
     for (int l = 0; l < layers; ++l) {
         const uint8_t* at = &d[48 + 224 * size_t(l)];
-        const auto seg = [&](int tag) -> const uint8_t* {  // the layer's segments are always there, in this order
-            static const int order[][2] = {{9, 15}, {16, 7}, {17, 7}, {24, 3}, {25, 3}, {20, 7}, {21, 7}, {26, 3}, {27, 3},
-                                           {32, 15}, {33, 15}, {34, 15}, {35, 15}, {64, 31}, {80, 15}, {81, 15}, {82, 15}, {83, 15}};
-            const uint8_t* q = at;
-            for (const auto& o : order) {
-                if (o[0] == tag) return q;
-                q += 1 + o[1];
-            }
-            return nullptr;
-        };
+        const auto seg = [at](int tag) { return segment(at, tag); };
+        Uses& u = layerUses[size_t(l)];
+        const uint8_t *lyr = seg(9), *cal = seg(64), *ctl = seg(32);
+        use(u, lyr[7], "Enable");
+        use(u, lyr[12], "Delay");
+        use(u, lyr[15], "Crossfade");
+        use(u, cal[15], "Alt start");
+        for (int b : {22, 24, 27}) use(u, cal[b], "Pitch");
+        for (int b : {6, 10, 14}) use(u, ctl[b], "AmpEnv");
+        const uint8_t starts = cal[30] < 32 ? kStarts[cal[30]] : 0;
+        for (int f = 1; f <= 4; ++f)
+            if (starts >> (f - 1) & 1)
+                for (int b : {6, 8, 11}) use(u, seg(79 + f)[b], "F" + std::to_string(f));
+        spread(u, seg, false, globalsOn);
+        for (const auto& [src, who] : u)
+            if (src >= 38 && src <= 42)
+                for (const auto& w : who) use(programUses, src, "L" + std::to_string(l + 1) + " " + w);
+    }
+    if (globalsOn) {
+        spread(programUses, [&](int tag) { return globalSegment(pgm, tag); }, true, true);
+        for (const auto& mod : kMods)
+            if (mod.global && (programUses.count(mod.global) || (mod.globalPhase && programUses.count(mod.globalPhase))))
+                add((describeMod(mod, globalSegment(pgm, mod.tag), "G" + std::string(mod.name)) + "  (for " +
+                     users(programUses, mod.global, mod.globalPhase) + ")").c_str());
+    }
+
+    for (int l = 0; l < layers; ++l) {
+        const uint8_t* at = &d[48 + 224 * size_t(l)];
+        const auto seg = [at](int tag) { return segment(at, tag); };
         const uint8_t *lyr = seg(9), *cal = seg(64), *f4 = seg(83);
         add("");
         std::snprintf(line, sizeof line, "Layer %d   keys %s to %s   velocity %s to %s", l + 1, note(lyr[4]).c_str(), note(lyr[5]).c_str(),
@@ -190,6 +370,12 @@ std::string describeProgram(const uint8_t* m, size_t size) {
         const std::string where = pan ? (pan < 0 ? "left " : "right ") + std::to_string(pan < 0 ? -pan : pan) : "centre";
         std::snprintf(line, sizeof line, "  Output %c, pan %s, gain %sdB", "ABCD"[f4[14] >> 3 & 3], where.c_str(), gains[f4[14] & 7]);
         add(line);
+        const uint8_t *ctl = seg(32), *amp = seg(33);
+        add(ctl[2] & 1 ? "  AmpEnv  Natural (the sample's own envelope)" : ("  AmpEnv  " + envelope(amp, true)).c_str());
+        const Uses& u = layerUses[size_t(l)];
+        for (const auto& mod : kMods)
+            if (!(globalsOn && mod.global) && (u.count(mod.src) || (mod.phase && u.count(mod.phase))))
+                add((describeMod(mod, seg(mod.tag), mod.name) + "  (for " + users(u, mod.src, mod.phase) + ")").c_str());
     }
     return out;
 }

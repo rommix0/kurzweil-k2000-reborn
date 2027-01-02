@@ -783,6 +783,11 @@ TEST(fw_sysex_reads_program) {
     CHECK(text.find("Program 1  Sweeper  (3 layers)") == 0);
     CHECK(text.find("Keymap 6 Ensemble Strings") != std::string::npos);  // as the KeyMap Info box shows
     CHECK(text.find("Layer 3") != std::string::npos && text.find("Layer 4") == std::string::npos);
+    // as the OS's own AMPENV, ENV2 and LFO edit pages show layer 1
+    CHECK(text.find("AmpEnv  Att1 0.00s to 100%, Dec1 0.00s to 100%, Rel1 0.00s to 0%, Rel3 2.40s\n") != std::string::npos);
+    CHECK(text.find("ENV2  Att1 1.32s to 100%, Att2 8.70s to 19%, Att3 4.28s to 100%, Dec1 60.00s to 0%") != std::string::npos);
+    CHECK(text.find("LFO1  Sine, 5.60Hz to 12.40Hz by ENV2, phase 0 degrees  (for Pitch)") != std::string::npos);
+    CHECK(text.find("LFO2  Square, 2.00Hz to 7.50Hz by ENV2, phase 0 degrees  (for F1, F3)") != std::string::npos);
     got[got.size() - 2] ^= 1;
     CHECK(k2::app::describeProgram(got.data(), got.size()) == "The program came with a wrong checksum.");
     const auto none = k2::app::programRequest(555);  // nothing there in factory memory: no answer at all
