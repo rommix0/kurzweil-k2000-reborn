@@ -483,7 +483,7 @@ void Panel::paintDrives(Graphics& g) {
     }
 }
 
-// The meter in its frame, which takes the light from below. Quiet to loud goes from right to left, as on the picture this is made after.
+// The meter in its frame, which takes the light from below. Quiet to loud goes from left to right.
 void Panel::paintMeter(Graphics& g) {
     const auto& meter = now().meter;
     const auto m = meter.expanded(3.4f);
@@ -502,7 +502,7 @@ void Panel::paintMeter(Graphics& g) {
     for (size_t side = 0; side < 2; ++side)
         for (int bar = 0; bar < kBars; ++bar) {
             const Colour colour = bar < 6 ? Colour(0xff00e850) : bar < 9 ? Colour(0xffffc400) : Colour(0xffff2418);
-            const Rectangle<float> r(meter.getRight() - float(bar + 1) * step + .5f, meter.getY() + 1.4f + float(side) * 7.6f, step - 1.8f, 6.4f);
+            const Rectangle<float> r(meter.getX() + float(bar) * step + 1.3f, meter.getY() + 1.4f + float(side) * 7.6f, step - 1.8f, 6.4f);
             const bool lit = bar < bars_[side];
             auto cell = Gradient::vertical(lit ? colour.interpolatedWith(kWhite, .65f) : colour.withMultipliedBrightness(.3f).interpolatedWith(kWhite, .42f), r.getY(),
                                            lit ? colour.darker(.25f) : colour.withMultipliedBrightness(.13f), r.getBottom());

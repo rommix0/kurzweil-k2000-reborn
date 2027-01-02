@@ -19,39 +19,39 @@ struct Label {
 };
 
 constexpr PanelItem kItems[] = {
-    {"chan+", 40, 84, 38, 18}, {"chan-", 40, 120, 38, 18}, {"edit", 40, 232, 38, 18}, {"exit", 676, 232, 38, 18},
-    {"soft1", 148, 232, 38, 18}, {"soft2", 238, 232, 38, 18}, {"soft3", 328, 232, 38, 18},
-    {"soft4", 418, 232, 38, 18}, {"soft5", 508, 232, 38, 18}, {"soft6", 598, 232, 38, 18},
-    {"program", 122, 268, 38, 18}, {"setup", 190, 268, 38, 18}, {"quickaccess", 258, 268, 38, 18},
-    {"effects", 326, 268, 38, 18}, {"midi", 394, 268, 38, 18}, {"master", 462, 268, 38, 18},
-    {"song", 530, 268, 38, 18}, {"disk", 598, 268, 38, 18}, {"up", 773, 70, 38, 18}, {"left", 744, 98, 38, 18},
+    {"chan+", 40, 84, 38, 18}, {"chan-", 40, 120, 38, 18}, {"edit", 40, 240, 38, 18}, {"exit", 676, 240, 38, 18},
+    {"soft1", 148, 240, 38, 18}, {"soft2", 238, 240, 38, 18}, {"soft3", 328, 240, 38, 18},
+    {"soft4", 418, 240, 38, 18}, {"soft5", 508, 240, 38, 18}, {"soft6", 598, 240, 38, 18},
+    {"program", 122, 288, 38, 18}, {"setup", 190, 288, 38, 18}, {"quickaccess", 258, 288, 38, 18},
+    {"effects", 326, 288, 38, 18}, {"midi", 394, 288, 38, 18}, {"master", 462, 288, 38, 18},
+    {"song", 530, 288, 38, 18}, {"disk", 598, 288, 38, 18}, {"up", 773, 70, 38, 18}, {"left", 744, 98, 38, 18},
     {"right", 802, 98, 38, 18}, {"down", 773, 126, 38, 18}, {"minus", 883, 180, 38, 18}, {"plus", 939, 180, 38, 18},
     {"1", 1010, 56, 38, 18}, {"2", 1068, 56, 38, 18}, {"3", 1126, 56, 38, 18}, {"4", 1010, 96, 38, 18},
     {"5", 1068, 96, 38, 18}, {"6", 1126, 96, 38, 18}, {"7", 1010, 136, 38, 18}, {"8", 1068, 136, 38, 18},
     {"9", 1126, 136, 38, 18}, {"plusminus", 1010, 176, 38, 18}, {"0", 1068, 176, 38, 18},
-    {"clear", 1126, 176, 38, 18}, {"cancel", 1010, 222, 56, 20}, {"enter", 1108, 222, 56, 20},
-    {"hideKeyboard", 1006, 276, 74, 18}, {"settings", 1090, 276, 74, 18}, {"volume", 20, 368, 32, 20}, {"dataSlider", 66, 506, 32, 20},
+    {"clear", 1126, 176, 38, 18}, {"cancel", 1010, 230, 56, 20}, {"enter", 1108, 230, 56, 20},
+    {"hideKeyboard", 1006, 296, 74, 18}, {"settings", 1090, 296, 74, 18}, {"volume", 20, 368, 32, 20}, {"dataSlider", 66, 506, 32, 20},
     {"pitchWheel", 112, 433, 24, 28}, {"modWheel", 150, 492, 24, 28}, {"pressure", 188, 506, 32, 20}, {"controlPedal", 234, 506, 32, 20},
     {"footSwitch1", 282, 400, 44, 22}, {"footSwitch2", 282, 458, 44, 22},
-    {"floppy", 800, 230, 192, 20}, {"scsi0", 800, 254, 192, 20}, {"scsi1", 800, 278, 192, 20},
+    {"floppy", 800, 246, 192, 20}, {"scsi0", 800, 270, 192, 20}, {"scsi1", 800, 294, 192, 20},
 };
 
 constexpr Label kLabels[] = {
-    {"Chan/Bank", 59, 76, Main}, {"Edit", 59, 226, Main}, {"Exit", 695, 226, Main}, {"Program", 141, 299, Main},
-    {"Setup", 209, 299, Main}, {"Q Access", 277, 299, Main}, {"Effects", 345, 299, Main},
-    {"MIDI", 413, 299, Bold}, {"Master", 481, 299, Main}, {"Song", 549, 299, Main}, {"Disk", 617, 299, Main},
+    {"Chan/Bank", 59, 76, Main}, {"Edit", 59, 234, Main}, {"Exit", 695, 234, Main}, {"Program", 141, 319, Main},
+    {"Setup", 209, 319, Main}, {"Q Access", 277, 319, Main}, {"Effects", 345, 319, Main},
+    {"MIDI", 413, 319, Bold}, {"Master", 481, 319, Main}, {"Song", 549, 319, Main}, {"Disk", 617, 319, Main},
     {"\xe2\x88\x92", 902, 193, Bold}, {"+", 958, 193, Bold}, 
     {"+/\xe2\x88\x92", 1029, 189, Bold}, {"UPPER/lower", 1029, 206, Second}, {"0", 1087, 189, Bold},
-    {"0-9", 1087, 206, Second}, {"CLR", 1145, 189, Bold}, {"Space", 1145, 206, Second}, {"Cancel", 1038, 236.5f, Main},
-    {"Enter", 1136, 236.5f, Main}, {"Keyboard", 1043, 289.5f, Main}, {"Settings", 1127, 289.5f, Main}, {"Volume", 36, 548, Main},
+    {"0-9", 1087, 206, Second}, {"CLR", 1145, 189, Bold}, {"Space", 1145, 206, Second}, {"Cancel", 1038, 244.5f, Main},
+    {"Enter", 1136, 244.5f, Main}, {"Keyboard", 1043, 309.5f, Main}, {"Settings", 1127, 309.5f, Main}, {"Volume", 36, 548, Main},
     {"Data", 82, 548, Main}, {"Pitch", 124, 548, Main}, {"Mod", 162, 548, Main}, {"Pressure", 204, 548, Main}, {"Pedal", 250, 548, Main},
     {"1", 304, 415, Bold}, {"2", 304, 473, Bold}, {"Switch", 304, 394, Main}, {"Pedals", 304, 548, Main},
-    {"Floppy", 772, 244, Main}, {"SCSI 0", 772, 268, Main}, {"SCSI 1", 772, 292, Main}, {"MIDI", 792, 196, Main},
+    {"Floppy", 772, 260, Main}, {"SCSI 0", 772, 284, Main}, {"SCSI 1", 772, 308, Main}, {"MIDI", 792, 196, Main},
 };
 
 // The green lines: left and right end of each, over the display, the arrows, the wheel and the numbers, and how far down it goes.
 // Those of the arrows and the wheel end above the drives.
-constexpr float kLines[][3] = {{28, 728, 246}, {742, 862, 222}, {876, 992, 222}, {1006, 1180, 246}};
+constexpr float kLines[][3] = {{28, 728, 254}, {742, 862, 238}, {876, 992, 238}, {1006, 1180, 254}};
 constexpr float kLineTop = 43;
 
 // What the synth is made of: the K2000's black, and the K2VX's indigo, whose wheel, sliders and buttons are black.
@@ -77,7 +77,7 @@ constexpr float kPress = 8, kPressed = 80;  // from where a key was struck, down
 const PanelLayout& Panel::layout(Skin skin, bool flipped) {
     static const PanelLayout reborn{std::vector<PanelItem>(std::begin(kItems), std::end(kItems)), {122, 62, 540, 144}, {346, 368, 830, 186}, {880, 62, 100, 100}, {1020, 15, 156, 17}, {792, 208}, 4,
                                     116, 368, 526, 374, 520, 348, kHeight,  // the racks' heights: without the keyboard the window is the same
-                                    {122, 268, 540, 20}, {0, 50, kWidth, 250}, {20, 363, 320, 192}, {742, 228, 252, 74}};
+                                    {122, 288, 540, 20}, {0, 50, kWidth, 270}, {20, 363, 320, 192}, {742, 244, 252, 74}};
     static const PanelLayout upsideDown = flippedPad(reborn);
     if (skin >= Skin::K2500) return rackLayout(skin, flipped);
     return flipped ? upsideDown : reborn;

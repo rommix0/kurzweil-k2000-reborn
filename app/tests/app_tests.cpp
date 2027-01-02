@@ -1175,6 +1175,8 @@ TEST(app_panel_lights) {  // James Whittaker's: the meter and the MIDI light fol
     play(p, 40, {{0, juce::MidiMessage::programChange(1, 2)}, {20, note(true, 48)}, {20, note(true, 55)}, {20, note(true, 60)}, {20, note(true, 64)}});
     panel.timerCallback();
     CHECK(light() > 200 && meter() > quiet + .04f);
+    const auto end = [&](bool right) { auto m = l.meter.translated(0, Panel::kBar).toNearestInt(); return brightness(painted(panel), right ? m.removeFromRight(20) : m.removeFromLeft(20)); };
+    CHECK(end(false) > end(true) + .1f);  // quiet to loud from left to right: the quiet end lights first
     panel.setSize(2400, 1192);
     keep("original-200.png");
     panel.setSize(1200, 596);
@@ -1724,7 +1726,7 @@ TEST(app_panel_without_keyboard) {  // like the rack module: the window ends und
             for (int y = 0; y < 384; ++y) wrong += differs(x, y, y);
         CHECK_EQ(wrong, 0);
         m.take();
-        m.down({350, 306});  // under the buttons, where the keys were
+        m.down({350, 334});  // under the buttons, where the keys were
         m.up();
         CHECK(m.take().empty());
         press("enter");
