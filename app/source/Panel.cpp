@@ -127,30 +127,48 @@ const std::vector<PanelItem>& Panel::items() {
     return all;
 }
 
-Panel::Panel(K2Processor& p) : AudioProcessorEditor(p), processor_(p), settings_(p), editor_(p), card_(p.patches()) {
+Panel::Panel(K2Processor& p) : AudioProcessorEditor(p), processor_(p), top_(p), browser_(p), editor_(p), card_(p.patches()), settings_(p) {
     post = [this](const k2::app::PanelEvent& e) { processor_.withEngine([&](k2::app::Engine& engine) { engine.post(e); }); };
     setOpaque(true);
-    addChildComponent(settings_);
+    addAndMakeVisible(top_);
+    addChildComponent(browser_);
     addChildComponent(editor_);
+    addChildComponent(channels_);
     addChildComponent(card_);
-    editor_.onClose = [this] { openEditor(false); };
-    editor_.onKey = [this](int key, int velocity) { post({k2::app::PanelEvent::Key, uint8_t(key), int16_t(velocity)}); };
-    editor_.onSave = [this] { store(); };
-    editor_.onRename = [this] { saveAs("Rename the program", 0); };
-    editor_.onSaveAs = [this] { saveAs("Save the program as", card_.nextFree()); };
+    addChildComponent(settings_);
+    top_.onPage = [this](TopBar::Page page) { openPage(page); };
+    top_.onNotice = [this] { putRight(); };
+    top_.onRename = [this](const juce::String& name) { saveAs("Rename the program", name, 0); };
+    top_.onWrite = editor_.onSave = [this] { store(); };
+    editor_.onRename = [this] { saveAs("Rename the program", {}, 0); };
+    editor_.onSaveAs = [this] { saveAs("Save the program as", {}, card_.nextFree()); };
+    card_.onClosed = [this] {
+        instead_ = false;
+        if (!isShowing()) return;
+        if (browser_.isVisible()) browser_.grabKeyboardFocus();
+        else if (editor_.isVisible()) editor_.grabKeyboardFocus();
+        else grabKeyboardFocus();
+    };
+    top_.onChannel = [this](int by) { goToChannel((goal_ == Goal::Channel ? aim_ : top_.channel()) + by + 16); };
+    top_.onChannels = [this] { openChannels(); };
+    top_.onLearnStep = [this](bool next) {
+        learnMenu(next ? "patch:next" : "patch:previous", next ? "Next patch" : "Previous patch").showMenuAsync(juce::PopupMenu::Options().withDeletionCheck(*this));
+    };
+    channels_.onChoose = [this](int channel) { goToChannel(channel); };
     editor_.onLearn = [this](const juce::String& target, const juce::String& name, juce::PopupMenu first) {
         learnMenu(target, name, std::move(first)).showMenuAsync(juce::PopupMenu::Options().withDeletionCheck(*this));
     };
-    card_.onClosed = [this] {
-        if (isShowing()) editor_.isVisible() ? editor_.grabKeyboardFocus() : grabKeyboardFocus();
-    };
     processor_.learn().onEdit = [this](const juce::String& key, int value) { editor_.turn(key, value); };
+    processor_.learn().onLearned = [this](const juce::String& target) { say("Learned: " + processor_.learn().source(target)); };
     processor_.learn().load();
+    browser_.onClose = editor_.onClose = [this] { openPage(TopBar::Main); };
+    editor_.onKey = [this](int key, int velocity) { post({k2::app::PanelEvent::Key, uint8_t(key), int16_t(velocity)}); };
     setResizable(true, true);
     hidden_ = p.settings().getBoolValue("hideKeyboard");
+    if (p.patches().all().empty()) p.patches().refresh();  // for the bar's names
     fit(juce::jlimit(int(kWidth * .6f), int(kWidth * 2), p.settings().getIntValue("panelWidth", int(kWidth))));
     settings_.onVisibility = [this] {
-        letGoOfArrow();
+        releaseTyped();
         fit(getWidth());
     };
     setWantsKeyboardFocus(true);
@@ -161,9 +179,11 @@ Panel::Panel(K2Processor& p) : AudioProcessorEditor(p), processor_(p), settings_
 Panel::~Panel() {
     processor_.learn().stop();
     processor_.learn().onEdit = nullptr;
+    processor_.learn().onLearned = nullptr;
     if (editor_.isVisible()) editor_.close();  // what it has still to send goes
+    if (holds_ >= 0) post({k2::app::PanelEvent::Button, uint8_t(holds_), 0});
     release();
-    letGoOfArrow();
+    releaseTyped();
     auto& s = processor_.settings();
     if (s.getIntValue("panelWidth", int(kWidth)) != getWidth()) {
         processor_.reloadSettings();
@@ -185,9 +205,6 @@ void Panel::timerCallback() {
         focused_ = true;
         grabKeyboardFocus();
     }
-    processor_.edit().tick();  // also when the editor is closed: what it has still to send
-    // The second machine that reads the list of programs starts only for the editor; again after another OS or setup ROM.
-    if (editor_.isVisible() && processor_.patches().os() != processor_.os() && !processor_.patches().reading()) processor_.patches().refresh();
     k2::app::Picture p;
     bool fresh = false;
     const bool dark = processor_.settings().getBoolValue("darkDisplay"), turned = dark != dark_;
@@ -238,6 +255,356 @@ void Panel::timerCallback() {
             shown_[size_t(i)] = v;
             redraw({20, 325, 320, 190});
         }
+    work();
+    processor_.edit().tick();  // also when the editor is closed: what it has still to send
+    const bool isNaming = on_ && naming();
+    if (isNaming && !wasNaming_) freshName_ = true;
+    wasNaming_ = isNaming;
+    askInstead();
+    if (const auto& target = processor_.learn().learning(); target != learningShown_) {
+        learningShown_ = target;
+        repaint();
+    }
+    if (ticks_++ % 3) return;
+    int channel = 0, program = 0;
+    if (!processor_.patches().now(channel, program)) program = 0;
+    else if (processor_.patches().os() != os && !processor_.patches().reading()) processor_.patches().refresh();  // another OS or setup ROM
+    look(program);
+    if (card_.saves() && !instead_ && program != cardOf_) card_.close();  // it is another one now
+    top_.show(goal_ == Goal::Channel ? aim_ : channel, program);
+    top_.setChanged(panelChanged_ || (processor_.edit().changed() && processor_.edit().id() == program));
+    browser_.show(program);
+    watch(channel, program);
+}
+
+std::string Panel::line(int row) const {
+    std::string s;
+    processor_.withEngine([&](k2::app::Engine& e) {
+        const juce::ScopedLock callback(processor_.getCallbackLock());
+        s = e.machine().lcd.line(row);
+    });
+    return s;
+}
+
+static bool starts(const std::string& s, const char* with) { return s.rfind(with, 0) == 0; }
+
+void Panel::say(const juce::String& text) {
+    said_ = text;
+    saidAt_ = juce::Time::getMillisecondCounter();
+}
+
+// A chosen program is not always what plays: the OS takes no program changes in its own editor, a setup has programs of its own, and
+// the notes may come in on another channel than the one that is shown.
+void Panel::watch(int channel, int program) {
+    const auto title = line(0);
+    const int played = processor_.notesOn(channel);
+    const bool isNaming = wasNaming_;
+    if (const auto note = processor_.edit().note(); note != noteSeen_) {  // the editor shows it itself
+        noteSeen_ = note;
+        if (!editor_.isVisible() && note.isNotEmpty()) say(note);
+    }
+    if (find_.isNotEmpty() && (juce::Time::getMillisecondCounter() - findAt_ > 5000 || !starts(title, "ProgramMode"))) endFind();
+    if (said_.isNotEmpty() && juce::Time::getMillisecondCounter() - saidAt_ > 4000) said_ = {};
+
+    mode_ = Mode::Fine;
+    if (processor_.learn().learning().isNotEmpty()) mode_ = Mode::Learning;
+    else if (goal_ != Goal::None || isNaming) mode_ = Mode::Fine;
+    else if (program && starts(title, "Edit")) mode_ = Mode::Editing;
+    else if (program && played >= 0 && played != channel) mode_ = Mode::OtherChannel;
+    else if (starts(title, "SetupMode")) mode_ = Mode::Setup;
+    if (said_.isNotEmpty() && mode_ != Mode::Learning) return top_.setNotice(said_);
+    switch (mode_) {
+        case Mode::Learning: return top_.setNotice("Move a knob or press a button");
+        case Mode::Editing: return top_.setNotice("LCD is editing: click to exit");
+        case Mode::OtherChannel: return top_.setNotice("Your keyboard is on " + juce::String(played + 1));
+        case Mode::Setup: return top_.setNotice("Setup mode: back to patches");
+        case Mode::Fine: return top_.setNotice(goal_ == Goal::None && !instead_ && asksWhere() ? juce::String("Press Enter to save") : isNaming ? juce::String("Type a name, then Enter") : juce::String());
+    }
+}
+
+void Panel::putRight() {
+    int channel = 0, program = 0;
+    if (said_.isNotEmpty() && mode_ != Mode::Learning) {
+        said_ = {};
+        return;
+    }
+    switch (mode_) {
+        case Mode::Learning: return processor_.learn().stop();
+        case Mode::Editing:
+            return go(Goal::LeaveEditor);  // it may ask whether to save
+        case Mode::OtherChannel:
+            if (processor_.patches().now(channel, program)) goToChannel(processor_.notesOn(channel));
+            return;
+        case Mode::Setup: return go(Goal::Programs);
+        case Mode::Fine:
+            if (asksWhere()) tap(k2::Button::Enter);
+    }
+}
+
+void Panel::go(Goal goal, int aim) {
+    goal_ = goal;
+    aim_ = aim;
+    presses_ = 24;
+    if (int channel = 0; !processor_.patches().now(channel, storeOf_)) storeOf_ = 0;
+    seen_.clear();
+}
+
+void Panel::goToChannel(int channel) {
+    endFind();
+    go(Goal::Channel, channel & 15);
+}
+
+void Panel::work() {
+    if (holds_ >= 0) {
+        post({k2::app::PanelEvent::Button, uint8_t(holds_), 0});
+        holds_ = -1;
+        return;
+    }
+    if (goal_ == Goal::None) return;
+    int channel = 0, program = 0;
+    const bool known = processor_.patches().now(channel, program);
+    const auto title = line(0), middle = line(3), soft = line(7);
+    const auto now = title + middle + soft + char('A' + channel);
+    if (now == seen_ && --pause_ > 0) return;            // the synth has not done it yet
+    // Or is drawing it, which can take some rounds: half of a page must not be taken for a page. The channel's number is there at once.
+    steady_ = std::exchange(read_, now) == now ? steady_ + 1 : 0;
+    if (steady_ < (goal_ == Goal::Channel && starts(title, "ProgramMode") ? 1 : goal_ == Goal::Store && storing_ && starts(title, "EditProg") ? 2 : 5)) return;
+    const auto done = [this] {
+        const auto was = std::exchange(goal_, Goal::None);
+        if (was == Goal::Store || was == Goal::StoreOther || was == Goal::Number) say("Can't save just now");
+    };
+    const auto press = [&](int code) {
+        seen_ = now;
+        pause_ = 15;
+        steady_ = 0;
+        holds_ = code;
+        post({k2::app::PanelEvent::Button, uint8_t(code), 1});
+    };
+    const auto softly = [&](const char* name) {  // the soft button with that name over it
+        const auto at = soft.find(name);
+        if (at == std::string::npos) return false;
+        press(int(k2::Button::Soft1) + int(at) * 6 / 40);
+        return true;
+    };
+    const auto number = [&] {  // says which one, and then Save or Replace
+        if (juce::String(middle.substr(middle.find("ID#") + 3)).getIntValue() == aim_) {
+            storing_ = true;
+            presses_ = 30;
+            return press(int(k2::Button::Enter));
+        }
+        for (const char c : std::to_string(aim_)) tap(k2::Button(c - '0'));
+        tap(k2::Button::Enter);
+        seen_ = now;
+        pause_ = 15;
+        steady_ = 0;
+    };
+    const bool busy = middle.find(" as:") != std::string::npos || starts(middle, "Please wait") || (title + middle).find_first_not_of(' ') == std::string::npos;
+    seeEditor(title);
+    if ((--presses_ < 0 && !(goal_ == Goal::Store && storing_ && starts(title, "EditProg"))) || (goal_ == Goal::Channel && !known)) return done();
+    const bool programs = starts(title, "ProgramMode"), editor = starts(title, "Edit"), mode = title.find("Mode") != std::string::npos;
+    switch (goal_) {
+        case Goal::None: return;
+        case Goal::LeaveEditor: return editor ? press(int(k2::Button::Exit)) : done();
+        case Goal::Programs: return programs || !mode ? done() : press(int(k2::Button::Program));
+        case Goal::Channel:
+            if (programs && channel == aim_) return done();
+            if (programs) return press(int((aim_ - channel + 16) % 16 <= 8 ? k2::Button::ChanUp : k2::Button::ChanDown));
+            return editor ? press(int(k2::Button::Exit)) : mode ? press(int(k2::Button::Program)) : done();  // else it asks something
+        case Goal::Store:
+            if (naming()) return press(int(k2::Button::Soft5));  // OK
+            if (starts(title, "EditProg")) {
+                if (storing_ && presses_ > 0 && !titleBefore_.empty()) {  // it is done: back to where the user was
+                    if (!said_.startsWith("Saved as " + juce::String(aim_))) say("Saved as " + juce::String(aim_) + ".");
+                    const auto page = [](const std::string& t) { return t.substr(std::min<size_t>(9, t.size()), t.find("<>") - 9); };
+                    const auto layer = [](const std::string& t) { return t.substr(std::min(t.find("<>"), t.size())); };
+                    if (layer(title) != layer(titleBefore_)) return press(int(k2::Button::ChanUp));  // first: the buttons are the layer's
+                    if (soft != softBefore_) return press(int(k2::Button::Soft6));
+                    if (page(title) != page(titleBefore_)) {
+                        const auto name = juce::String(page(titleBefore_)).trim().substring(0, 6).trim().toStdString();
+                        titleBefore_.clear();  // once: some pages have no button here
+                        if (!name.empty() && softly(name.c_str())) return;
+                    }
+                }
+                if (!storing_ && !stay_) return press(int(k2::Button::Exit));
+                if (!storing_) {
+                    if (softly("Save")) return;
+                    if (starts(soft, "<more")) return press(int(k2::Button::Soft1));
+                    return stay_ = false, press(int(k2::Button::Exit));
+                }
+            } else {
+                if (middle.find("before exiting?") != std::string::npos && softly("Yes")) return;
+                if (asksWhere()) return number();
+                if (!programs) return busy ? void() : done();
+            }
+            goal_ = Goal::None;
+            if (!storing_) return processor_.edit().store(aim_, storeName_);  // nothing was changed there
+            if (const auto* p = processor_.patches().find(storeOf_)) {
+                const auto as = p->name;
+                processor_.patches().mark(aim_, as, true);
+                processor_.patches().copySound(storeOf_, aim_);
+            }
+            processor_.patches().refresh();
+            touched_ = false;
+            if (editor_.isVisible()) processor_.edit().open();  // it reads it again
+            if (storeName_.isNotEmpty()) processor_.edit().store(aim_, storeName_);
+            else if (!said_.startsWith("Saved as " + juce::String(aim_))) say("Saved as " + juce::String(aim_) + ".");
+            return;
+        case Goal::StoreOther:  // a keymap, a setup...: up to its question, which has its own number in it if it has one
+            if (naming()) return press(int(k2::Button::Soft5));
+            if (starts(title, edits_.c_str()) && !edits_.empty()) {
+                if (softly("Save")) return;
+                return press(int(starts(soft, "<more") ? k2::Button::Soft1 : k2::Button::Exit));
+            }
+            if (middle.find("before exiting?") != std::string::npos && softly("Yes")) return;
+            if (!asksWhere()) return busy ? void() : done();
+            if (const auto name = middle.substr(5, middle.find(" as: ID#") - 5); line(4).find("(Replace " + name + ")") != std::string::npos) {  // over itself
+                aim_ = juce::String(middle.substr(middle.find("ID#") + 3)).getIntValue();
+                storing_ = false;
+                goal_ = Goal::Number;
+                return number();
+            }
+            goal_ = Goal::None;  // now the user says where: there, or on a card
+            return;
+        case Goal::Number:  // the answer to that
+            if (asksWhere()) return number();
+            if (busy) return;
+            goal_ = Goal::None;
+            if (!storing_) return say("Can't save just now");
+            processor_.patches().refresh();
+            say("Saved as " + juce::String(aim_) + ".");
+    }
+}
+
+// Which of the synth's own editors is open, and whether it has something to save.
+void Panel::seeEditor(const std::string& title) {
+    if (starts(title, "Edit")) edits_ = title.substr(0, title.find_first_of(" :*"));
+    else if (title.find("Mode") != std::string::npos) edits_.clear();
+    const bool asks = line(3).find(" before exiting?") != std::string::npos || asksWhere();
+    panelChanged_ = on_ && (asks || (!edits_.empty() && processor_.patches().changedOnPanel()));
+}
+
+bool Panel::editsProgram(const std::string& question, int program) const {
+    if (!edits_.empty()) return edits_ == "EditProg";
+    const auto* p = processor_.patches().find(program);  // the window was opened when it asked already
+    return p && starts(question, ("Save " + p->name).toRawUTF8());
+}
+
+// What the display says of the program is there before the list is, and also what was renamed or saved on the panel itself.
+void Panel::look(int program) {
+    const auto title = line(0), row = line(3);
+    const bool programs = starts(title, "ProgramMode"), same = title == title_ && row == row_;
+    title_ = title;
+    row_ = row;
+    if (!on_ || !same) return;  // it may be half drawn
+    seeEditor(title);
+    if (!programs) {
+        const bool harmless = starts(title, "Edit") || (title.find("Mode") != std::string::npos && !starts(title, "Disk") && !starts(title, "Master"));
+        if (sawPrograms_ && !harmless) touched_ = true;
+        return;
+    }
+    sawPrograms_ = true;
+    if (std::exchange(touched_, false)) processor_.patches().refresh();
+    if (!processor_.edit().settled()) return;  // it is a little behind
+    if (!program || row.size() < 40 || (row[23] != ' ' && row[23] != '*')) return;
+    const juce::String number(row.substr(20, 3)), name = juce::String(row.substr(24, 16)).trimEnd();
+    if (!number.trim().containsOnly("0123456789") || number.getIntValue() != program || name.isEmpty()) return;
+    processor_.patches().mark(program, name, row[23] == '*');
+}
+
+void Panel::store(int id, const juce::String& name) {
+    endFind();
+    int channel = 0, program = 0;
+    if (!processor_.patches().now(channel, program) || !program) return;
+    const auto title = line(0), middle = line(3);
+    const auto* p = processor_.patches().find(program);
+    const bool asks = middle.find(" before exiting?") != std::string::npos || asksWhere();
+    if (!asks) seeEditor(title);
+    if (asks || starts(title, "Edit") || (naming() && !edits_.empty())) {
+        storing_ = false;
+        titleBefore_ = title;
+        softBefore_ = line(7);
+        if (!editsProgram(middle, program)) return id || name.isNotEmpty() ? say("LCD is editing something else") : go(Goal::StoreOther);
+        storeName_ = p && name == p->name ? juce::String() : name;
+        const int to = id ? id : program;
+        if (!asks && !naming() && !processor_.patches().changedOnPanel() && to == program && storeName_.isEmpty()) return say("Saved already.");
+        stay_ = !asks && to == program && storeName_.isEmpty() && !editor_.isVisible();  // on the panel the user goes on where he was
+        return go(Goal::Store, to);
+    }
+    processor_.edit().store(id, name);
+}
+
+void Panel::saveAs(const juce::String& heading, const juce::String& name, int id) {
+    int channel = 0, program = 0;
+    const auto* p = processor_.patches().now(channel, program) ? processor_.patches().find(program) : nullptr;
+    if (!p) return;
+    cardOf_ = program;
+    juce::String has;  // what the K2000 has of it
+    for (const auto c : name)
+        if (c >= ' ' && c <= 'z' && has.length() < k2::app::sysex::kMostName) has << c;
+    card_.save(heading, has.isEmpty() ? p->name : has, id ? id : program, program, [this](int to, const juce::String& as) { store(to, as); });
+}
+
+void Panel::askInstead() {
+    if (quiet_ > 0) --quiet_;
+    const auto middle = line(3);
+    const bool exits = starts(middle, "Save ") && middle.find(" before exiting?") != std::string::npos, where = asksWhere();
+    if (instead_ && ((!exits && !where) || !(browser_.isVisible() || editor_.isVisible()))) return card_.close();  // answered there
+    if (card_.isVisible() || quiet_ || goal_ != Goal::None || !(exits || where) || !(browser_.isVisible() || editor_.isVisible())) return;
+    if (std::exchange(read_, middle) != middle) return;  // half drawn
+    const auto tell = [this](k2::Button b) {
+        tap(b);
+        quiet_ = 20;
+    };
+    if (where) {
+        const juce::String name(middle.substr(5, middle.find(" as: ID#") - 5)), number(middle.substr(middle.find("ID#") + 3));
+        int channel = 0, program = 0;
+        const bool mine = processor_.patches().now(channel, program) && editsProgram(middle, program);  // then a number of its own; over itself is what Save is for
+        card_.save("Save as", name, mine ? card_.nextFree() : number.getIntValue(), mine ? program : 0, [this, mine](int id, const juce::String&) {
+            storeName_ = {};
+            storing_ = stay_ = false;
+            go(mine ? Goal::Store : Goal::Number, id);
+        }, [tell] { tell(k2::Button::Soft6); }, true);
+    } else {
+        const juce::String name(middle.substr(5, middle.find(" before exiting?") - 5));
+        int channel = 0, program = 0;
+        const bool mine = processor_.patches().now(channel, program) && editsProgram(middle, program);
+        card_.ask("Save " + name + "?", "It was changed in the synth's own editor, on its display.", mine ? juce::StringArray{"Cancel", "Don't save", "Save as...", "Save"} : juce::StringArray{"Cancel", "Don't save", "Save as..."},
+                  [this, tell](int i) {
+                      if (i == 0) tell(k2::Button::Soft4);
+                      else if (i == 1) tell(k2::Button::Soft6);
+                      else if (i == 2) tell(k2::Button::Soft5);  // Yes: and then it asks where
+                      else store();
+                  });
+    }
+    instead_ = true;
+}
+
+bool Panel::covered(juce::Point<int> p) const {
+    return settings_.isVisible() || channels_.isVisible() || card_.isVisible() || editor_.isVisible() || (browser_.isVisible() && browser_.getBoundsInParent().contains(p));
+}
+
+void Panel::openChannels() {
+    endFind();
+    const auto& patches = processor_.patches();
+    std::vector<std::pair<int, juce::String>> list;
+    for (const int id : patches.programs()) {
+        const auto* p = patches.find(id);
+        list.push_back({id, p ? p->name : juce::String()});
+    }
+    resized();
+    channels_.open(list, top_.channel(), processor_.notesOn(top_.channel()));
+}
+
+juce::PopupMenu Panel::learnMenu(const juce::String& target, const juce::String& name, juce::PopupMenu menu) {
+    auto& learn = processor_.learn();
+    const juce::Component::SafePointer<Panel> self(this);
+    if (menu.getNumItems()) menu.addSeparator();
+    const auto source = learn.source(target);
+    menu.addSectionHeader(source.isEmpty() ? name : name + ": " + source);
+    menu.addItem("MIDI learn", [self, target] { if (self) self->processor_.learn().learn(target); });
+    menu.addItem("Forget MIDI", source.isNotEmpty(), false, [self, target] { if (self) self->processor_.learn().forget(target); });
+    if (learn.any()) menu.addItem("Forget MIDI for all controls", [self] { if (self) self->processor_.learn().forgetAll(); });
+    return menu;
 }
 
 Rectangle<float> Panel::handle(const PanelItem& i) const {
@@ -247,7 +614,7 @@ Rectangle<float> Panel::handle(const PanelItem& i) const {
 }
 
 void Panel::paint(juce::Graphics& g) {
-    g.addTransform(juce::AffineTransform::scale(float(getWidth()) / kWidth));
+    g.addTransform(juce::AffineTransform::scale(float(getWidth()) / kWidth).translated(0, std::round(bar() * float(getWidth()) / kWidth)));
     g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
     if (!cut()) return paintDrawing(g);
     g.fillAll(kSkins[indigo_].back);
@@ -302,7 +669,7 @@ void Panel::paintDrawing(juce::Graphics& g) {
     if (on_ && message_.isNotEmpty()) {
         g.setColour(Colour(0xffffc060));
         g.setFont(letters_->regular(14));
-        g.drawFittedText(message_, 250, 9, 920, 32, juce::Justification::centredLeft, 2);
+        g.drawFittedText(message_, 250, 9, 750, 32, juce::Justification::centredLeft, 2);
     }
 
     for (const auto& i : kItems) {
@@ -328,7 +695,7 @@ void Panel::paintDrawing(juce::Graphics& g) {
             g.drawText(name.isEmpty() ? "Empty" : name, i.area().reduced(8, 0), juce::Justification::centredLeft);
             continue;
         }
-        const bool down = b ? std::find(pressed_.begin(), pressed_.end(), int(b->code)) != pressed_.end() : isSwitch(i) && parameter(i.id)->getValue() > .5f;
+        const bool down = b ? isDown(int(b->code)) : isSwitch(i) && parameter(i.id)->getValue() > .5f;
         g.setColour(skin.recess);  // the recess, the button in it, and the light on its upper edge
         g.fillRoundedRectangle(i.area().expanded(1), 4);
         const Colour face = down ? skin.pressed : skin.button;
@@ -392,10 +759,15 @@ void Panel::paintDrawing(juce::Graphics& g) {
 }
 
 void Panel::resized() {
-    for (juce::Component* page : {(juce::Component*)&settings_, (juce::Component*)&editor_, (juce::Component*)&card_}) {
-        page->setBounds(0, 0, int(kWidth), int(kHeight));
-        page->setTransform(juce::AffineTransform::scale(float(getWidth()) / kWidth));
-    }
+    const auto scale = juce::AffineTransform::scale(float(getWidth()) / kWidth);
+    settings_.setBounds(0, 0, int(kWidth), int(kHeight + bar()));
+    top_.setBounds(0, 0, TopBar::kWidth, TopBar::kHeight);
+    browser_.setBounds(0, TopBar::kHeight, BrowserPage::kWidth, std::min(BrowserPage::kHeight, int(kCutTop) + 4));  // down to the keyboard, or to the drives
+    editor_.setTopLeftPosition(0, TopBar::kHeight);
+    channels_.setBounds(0, 0, int(kWidth), juce::roundToInt(height()));
+    card_.setBounds(channels_.getBounds());
+    for (juce::Component* c : {(juce::Component*)&settings_, (juce::Component*)&top_, (juce::Component*)&browser_, (juce::Component*)&editor_, (juce::Component*)&channels_, (juce::Component*)&card_})
+        c->setTransform(scale);
 }
 
 void Panel::playKey(juce::Point<float> p) {
@@ -426,7 +798,10 @@ void Panel::release() {
 }
 
 void Panel::mouseDown(const juce::MouseEvent& e) {
+    if (covered(e.getPosition())) return;
     release();  // of a second mouse button
+    endFind();
+    freshName_ = false;  // the cursor may go elsewhere
     grabKeyboardFocus();
     const auto p = uncut(at(e));
     const bool right = e.mods.isPopupMenu();
@@ -447,7 +822,7 @@ void Panel::mouseDown(const juce::MouseEvent& e) {
     if (is(*hit, "settings")) {
         settings_.open();
     } else if (is(*hit, "programInfo")) {
-        openEditor(true);
+        openPage(TopBar::Editor);
     } else if (is(*hit, "hideKeyboard")) {
         auto& s = processor_.settings();
         processor_.reloadSettings();
@@ -508,65 +883,180 @@ void Panel::mouseDrag(const juce::MouseEvent& e) {
 
 void Panel::mouseUp(const juce::MouseEvent&) { release(); }
 
+void Panel::openPage(TopBar::Page page) {
+    top_.setPage(page);
+    const auto shown = browser_.isVisible() ? TopBar::Browser : editor_.isVisible() ? TopBar::Editor : TopBar::Main;
+    if (page == shown) return;
+    release();
+    releaseTyped();
+    endFind();
+    if (shown == TopBar::Browser) browser_.setVisible(false);
+    if (shown == TopBar::Editor) editor_.close();
+    if (page == TopBar::Browser) {
+        if (int channel = 0, program = 0; processor_.patches().now(channel, program)) browser_.show(program);
+        browser_.open();
+    }
+    if (page == TopBar::Editor) editor_.open();
+    fit(getWidth());  // the editor needs the whole height
+    if (page == TopBar::Main && isShowing()) grabKeyboardFocus();
+}
+
 bool Panel::keyPressed(const juce::KeyPress& k) {
-    const int code = k == juce::KeyPress::downKey ? int(k2::Button::Plus) : k == juce::KeyPress::upKey ? int(k2::Button::Minus) : -1;
-    if (code < 0 || settings_.isVisible()) return false;
-    if (code == arrow_) return true;  // the computer's own repeat; the scanner repeats the held button itself
-    letGoOfArrow();
-    arrow_ = code;
+    using Key = juce::KeyPress;
+    using B = k2::Button;
+    if (settings_.isVisible()) return false;
+    if (card_.isVisible()) return card_.keyPressed(k);
+    if (k.isKeyCode(Key::F2Key) && on_) {
+        endFind();
+        return top_.startRename(), true;
+    }
+    if (browser_.isVisible()) return browser_.keyPressed(k);
+    if (processor_.learn().learning().isNotEmpty() && k.isKeyCode(Key::escapeKey)) return processor_.learn().stop(), true;
+    if (editor_.isVisible()) return false;
+    const auto mods = k.getModifiers();
+    if (mods.isCtrlDown() || mods.isAltDown() || mods.isCommandDown()) return false;  // the DAW's
+    const int key = k.getKeyCode();
+    if (naming()) {
+        if (typeName(k)) return true;
+    } else if (typeFind(k)) {
+        return true;
+    } else if (line(3).find("before exiting?") != std::string::npos && (key == Key::returnKey || key == Key::escapeKey)) {
+        tap(key == Key::returnKey ? B::Soft5 : B::Soft4);  // Yes, or Cancel
+        return true;
+    }
+    static const std::pair<int, B> keys[] = {
+        {Key::upKey, B::Minus}, {Key::downKey, B::Plus}, {Key::leftKey, B::Left}, {Key::rightKey, B::Right},
+        {Key::returnKey, B::Enter}, {Key::escapeKey, B::Cancel}, {Key::backspaceKey, B::Clear}, {Key::numberPadDecimalPoint, B::Clear}, {Key::numberPadDelete, B::Clear},
+        {Key::numberPadAdd, B::Plus}, {Key::numberPadSubtract, B::Minus}, {Key::numberPadMultiply, B::PlusMinus}, {Key::numberPadDivide, B::PlusMinus},
+        {Key::numberPad0, B::Digit0}, {Key::numberPad1, B::Digit1}, {Key::numberPad2, B::Digit2}, {Key::numberPad3, B::Digit3}, {Key::numberPad4, B::Digit4},
+        {Key::numberPad5, B::Digit5}, {Key::numberPad6, B::Digit6}, {Key::numberPad7, B::Digit7}, {Key::numberPad8, B::Digit8}, {Key::numberPad9, B::Digit9}};
+    int code = key >= '0' && key <= '9' && !mods.isShiftDown() ? key - '0' : -1;
+    for (const auto& [from, to] : keys)
+        if (key == from) code = int(to);
+    if (code < 0) return false;
+    for (const auto& held : typed_)
+        if (held.first == key) return true;  // the computer repeats it; the K2000 does so by itself
+    if (key == Key::upKey || key == Key::downKey)  // the other arrow is let go first: plus and minus together are another button
+        for (size_t i = typed_.size(); i-- > 0;)
+            if (typed_[i].first == (key == Key::upKey ? Key::downKey : Key::upKey)) {
+                post({k2::app::PanelEvent::Button, uint8_t(typed_[i].second), 0});
+                typed_.erase(typed_.begin() + std::ptrdiff_t(i));
+            }
+    typed_.push_back({key, code});
     post({k2::app::PanelEvent::Button, uint8_t(code), 1});
+    redraw({0, 50, kWidth, 250});
     return true;
 }
 
+void Panel::tap(k2::Button b) {
+    for (int down : {1, 0}) post({k2::app::PanelEvent::Button, uint8_t(b), int16_t(down)});
+}
+
+bool Panel::asksWhere() const {
+    const auto s = line(3);
+    return starts(s, "Save ") && s.find(" as: ID#") != std::string::npos;
+}
+
+bool Panel::naming() const { return line(3).find("Name:") != std::string::npos && starts(line(7), "Delete Insert"); }
+
+// A letter goes in by write(): the synth's own Insert makes room, the Alpha Wheel goes from the space to it in the order of ASCII, up to z, and the
+// cursor goes on. The OS takes all of that within some milliseconds.
+bool Panel::typeName(const juce::KeyPress& k) {
+    using Key = juce::KeyPress;
+    using B = k2::Button;
+    const int key = k.getKeyCode();
+    if (!wasNaming_) wasNaming_ = freshName_ = true;
+    const bool fresh = std::exchange(freshName_, false);
+    const auto clear = [this] {
+        for (int i = 0; i < 16; ++i) tap(B::Soft1);
+    };
+    if (key == Key::returnKey) return tap(B::Soft5), true;
+    if (key == Key::escapeKey) return tap(B::Soft6), true;
+    if (key == Key::leftKey) return tap(B::Left), true;
+    if (key == Key::rightKey) return tap(B::Right), true;
+    if (key == Key::homeKey || key == Key::endKey) {
+        for (int i = 0; i < 16; ++i) tap(key == Key::homeKey ? B::Left : B::Right);
+        return true;
+    }
+    if (key == Key::deleteKey || key == Key::backspaceKey) {
+        if (fresh) return clear(), true;
+        if (key == Key::backspaceKey) tap(B::Left);
+        return tap(B::Soft1), true;
+    }
+    auto c = k.getTextCharacter();
+    if (key >= Key::numberPad0 && key <= Key::numberPad9) c = juce::juce_wchar('0' + key - Key::numberPad0);
+    if (c < ' ') return false;
+    if (c > 'z') return true;  // the K2000 has no more
+    if (fresh) clear();
+    else if (const auto name = line(3); name.size() > 31 && name[31] != ' ') return true;  // full
+    write(c);
+    return true;
+}
+
+void Panel::write(juce::juce_wchar c) {
+    tap(k2::Button::Soft2);
+    if (c > ' ') post({k2::app::PanelEvent::Wheel, 0, int16_t(c - ' ')});
+    tap(k2::Button::Right);
+}
+
+bool Panel::typeFind(const juce::KeyPress& k) {
+    using Key = juce::KeyPress;
+    const int key = k.getKeyCode();
+    const bool finding = find_.isNotEmpty();
+    if (!on_ || (!finding && !juce::CharacterFunctions::isLetter(k.getTextCharacter()))) return false;
+    if (!starts(line(0), "ProgramMode")) return false;
+    findAt_ = juce::Time::getMillisecondCounter();
+    if (finding && (key == Key::returnKey || key == Key::escapeKey)) return endFind(), true;
+    if (finding && (key == Key::upKey || key == Key::downKey)) {
+        if (const int n = int(found_.size())) at_ = (at_ + (key == Key::downKey ? 1 : n - 1)) % n;
+        return find(), true;
+    }
+    if (finding && key == Key::backspaceKey) {
+        find_ = find_.dropLastCharacters(1);
+    } else {
+        const auto c = k.getTextCharacter();
+        if (c < ' ' || c > '~') return false;
+        find_ << c;
+    }
+    found_.clear();
+    at_ = 0;
+    if (find_.isEmpty()) return endFind(), true;
+    const auto& all = processor_.patches().all();
+    for (const int rank : {0, 1, 2})  // at the start of the name, of a word in it, anywhere
+        for (const auto& p : all) {
+            const int i = p.name.indexOfIgnoreCase(find_);
+            if (i >= 0 && rank == (i == 0 ? 0 : (" " + p.name).containsIgnoreCase(" " + find_) ? 1 : 2)) found_.push_back(p.id);
+        }
+    return find(), true;
+}
+
+void Panel::find() {
+    if (!found_.empty()) processor_.patches().choose(found_[size_t(at_)]);
+    top_.setFind(find_, found_.empty() ? juce::String("no patch") : juce::String(at_ + 1) + " of " + juce::String(found_.size()) + (found_.size() > 1 ? "   Up/Down: next" : ""));
+}
+
+void Panel::endFind() {
+    find_ = {};
+    found_.clear();
+    top_.setFind({}, {});
+}
+
 bool Panel::keyStateChanged(bool) {
-    const int key = arrow_ == int(k2::Button::Plus) ? juce::KeyPress::downKey : juce::KeyPress::upKey;
-    if (arrow_ >= 0 && !juce::KeyPress::isKeyCurrentlyDown(key)) letGoOfArrow();
-    return false;
+    bool any = false;
+    for (size_t i = typed_.size(); i-- > 0;) {
+        if (juce::KeyPress::isKeyCurrentlyDown(typed_[i].first)) continue;
+        post({k2::app::PanelEvent::Button, uint8_t(typed_[i].second), 0});
+        typed_.erase(typed_.begin() + std::ptrdiff_t(i));
+        any = true;
+    }
+    if (any) redraw({0, 50, kWidth, 250});
+    return any;
 }
 
-void Panel::letGoOfArrow() {
-    if (arrow_ >= 0) post({k2::app::PanelEvent::Button, uint8_t(arrow_), 0});
-    arrow_ = -1;
-}
-
-void Panel::openEditor(bool open) {
-    letGoOfArrow();
-    release();
-    open ? editor_.open() : editor_.close();
-    fit(getWidth());  // the editor needs the whole height
-    if (!open && isShowing()) grabKeyboardFocus();
-}
-
-void Panel::store(int id, const juce::String& name) {
-    std::string title, middle;
-    processor_.withEngine([&](k2::app::Engine& e) {
-        const juce::ScopedLock callback(processor_.getCallbackLock());
-        title = e.machine().lcd.line(0);
-        middle = e.machine().lcd.line(3);
-    });
-    // ponytail: James's top bar also saves what the K2000's own editor has open, by pressing its buttons; not here yet.
-    if (title.rfind("Edit", 0) == 0 || middle.find(" before exiting?") != std::string::npos)
-        return tell("The K2000's own editor is open on its display. Leave it there first (Exit), then save here.");
-    processor_.edit().store(id, name);
-}
-
-void Panel::saveAs(const juce::String& heading, int id) {
-    int channel = 0, program = 0;
-    const auto* p = processor_.patches().now(channel, program) ? processor_.patches().find(program) : nullptr;
-    if (!p) return;
-    card_.save(heading, p->name, id ? id : program, program, [this](int to, const juce::String& as) { store(to, as); });
-}
-
-juce::PopupMenu Panel::learnMenu(const juce::String& target, const juce::String& name, juce::PopupMenu menu) {
-    auto& learn = processor_.learn();
-    const juce::Component::SafePointer<Panel> self(this);
-    if (menu.getNumItems()) menu.addSeparator();
-    const auto source = learn.source(target);
-    menu.addSectionHeader(source.isEmpty() ? name : name + ": " + source);
-    menu.addItem("MIDI learn", [self, target] { if (self) self->processor_.learn().learn(target); });
-    menu.addItem("Forget MIDI", source.isNotEmpty(), false, [self, target] { if (self) self->processor_.learn().forget(target); });
-    if (learn.any()) menu.addItem("Forget MIDI for all controls", [self] { if (self) self->processor_.learn().forgetAll(); });
-    return menu;
+void Panel::releaseTyped() {
+    for (const auto& held : typed_) post({k2::app::PanelEvent::Button, uint8_t(held.second), 0});
+    if (!typed_.empty()) redraw({0, 50, kWidth, 250});
+    typed_.clear();
 }
 
 void Panel::tell(const juce::String& text) {
@@ -620,7 +1110,7 @@ void Panel::diskMenu(const PanelItem& item, k2::Drive d) {
 void Panel::filesDropped(const juce::StringArray& names, int x, int y) {
     juce::Array<juce::File> files;
     for (const auto& n : names) files.add(juce::File(n));
-    const PanelItem* hit = itemAt(uncut(juce::Point<int>(x, y).toFloat() / (float(getWidth()) / kWidth)));
+    const PanelItem* hit = covered({x, y}) ? nullptr : itemAt(uncut(juce::Point<int>(x, y).toFloat() / (float(getWidth()) / kWidth) - juce::Point<float>(0, bar())));
     const int d = hit ? driveOf(*hit) : -1;
     auto& drives = processor_.drives();
     juce::String err;
@@ -631,6 +1121,7 @@ void Panel::filesDropped(const juce::StringArray& names, int x, int y) {
 
 // Over the wheel or the display: one click a notch, down for the next program, as in any list. A touchpad's small steps are added up.
 void Panel::mouseWheelMove(const juce::MouseEvent& e, const juce::MouseWheelDetails& w) {
+    if (covered(e.getPosition())) return;  // it comes here from the pages too, when they have no use for it
     const auto p = at(e);
     if (!wheel().contains(p) && !display().contains(p)) return;
     int clicks = w.deltaY > 0 ? -1 : w.deltaY < 0 ? 1 : 0;

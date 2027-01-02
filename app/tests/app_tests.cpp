@@ -786,7 +786,7 @@ struct Mouse {
     }
     juce::MouseEvent event(juce::Point<float> p, bool right) {
         const auto now = juce::Time::getCurrentTime();
-        return {juce::Desktop::getInstance().getMainMouseSource(), p * (float(panel.getWidth()) / Panel::kWidth),
+        return {juce::Desktop::getInstance().getMainMouseSource(), (p + juce::Point<float>(0, panel.bar())) * (float(panel.getWidth()) / Panel::kWidth),
                 right ? juce::ModifierKeys::rightButtonModifier : juce::ModifierKeys::leftButtonModifier, 0, 0, 0, 0, 0, &panel, &panel, now, p, now, 1, false};
     }
     void down(juce::Point<float> p, bool right = false) { panel.mouseDown(event(last = p, right)); }
@@ -871,13 +871,13 @@ TEST(app_editor) {  // what its controls change is in the synth's memory at once
             const juce::MouseEvent e(juce::Desktop::getInstance().getMainMouseSource(), {5, 20}, {}, 0, 0, 0, 0, 0, c, c, now, {5, 20}, now, 1, false);
             for (int i = 0; i < std::abs(int(notches)); ++i) c->mouseWheelMove(e, {0, notches > 0 ? .3f : -.3f, false, false, false});
         };
-        CHECK(patches.all().empty());  // the second machine starts only for the editor
+        CHECK(go([&] { return !patches.reading() && !patches.all().empty(); }));
+        patches.choose(2);
+        go([n = 0]() mutable { return ++n > 20; });
         Mouse m(panel);  // the Editor button opens it
         m.down(middle("programInfo"));
         m.up();
-        CHECK(page.isVisible() && go([&] { return !patches.reading() && !patches.all().empty(); }));
-        patches.choose(2);
-        CHECK(go([&] { return edit.ready() && edit.id() == 2; }));
+        CHECK(page.isVisible() && go([&] { return edit.ready() && edit.id() == 2; }));
         const auto factory = edit.program().data();
         CHECK(edit.name() == listed(patches, 2).name && edit.canGoBack() == ProgramEdit::Back::None && !edit.canUndo());
 
@@ -1076,9 +1076,9 @@ TEST(app_panel_arrows) {  // hollow for Chan/Bank, filled for the cursor, as on 
     Folder f(false);
     K2Processor p(false);
     Panel panel(p);
-    panel.setSize(2400, 1120);
+    panel.setSize(2400, 1192);
     const auto image = painted(panel);
-    const auto inside = [&](const char* id) { return image.getPixelAt(int(2 * middle(id).x), int(2 * middle(id).y)).getBrightness(); };
+    const auto inside = [&](const char* id) { return image.getPixelAt(int(2 * middle(id).x), int(2 * (middle(id).y + Panel::kBar))).getBrightness(); };
     for (const char* id : {"chan+", "chan-"}) CHECK(inside(id) < .4f);
     for (const char* id : {"up", "down", "left", "right"}) CHECK(inside(id) > .8f);
 }
@@ -1089,7 +1089,7 @@ TEST(app_panel_wheel) {  // black, a silver ring, and a silver dimple that goes 
     Panel panel(p);
     Mouse m(panel);
     const auto centre = Panel::wheel().getCentre();
-    const auto at = [&](float radius, float angle) { return painted(panel).getPixelAt(int(centre.x + radius * std::sin(angle)), int(centre.y - radius * std::cos(angle))).getBrightness(); };
+    const auto at = [&](float radius, float angle) { return painted(panel).getPixelAt(int(centre.x + radius * std::sin(angle)), int(centre.y + Panel::kBar - radius * std::cos(angle))).getBrightness(); };
     const float start = 2.4f, on = start + juce::MathConstants<float>::pi;
     for (float turn : {0.f, juce::MathConstants<float>::pi}) {
         CHECK(at(0, 0) < .2f && at(45, turn) > .5f && at(45, turn + 1.5f) > .5f);
@@ -1116,7 +1116,7 @@ TEST(app_panel_pairs) {
     Panel panel(p);
     Mouse m(panel);
     const auto look = [&](const char* id) {
-        const auto r = juce::Rectangle<int>(8, 8).withCentre(middle(id).toInt()).translated(-12, 0);
+        const auto r = juce::Rectangle<int>(8, 8).withCentre(middle(id).toInt()).translated(-12, int(Panel::kBar));
         return brightness(painted(panel), r);
     };
     const float rest = look("soft2");
@@ -1217,7 +1217,7 @@ TEST(app_arrow_keys) {  // Down and Up hold plus and minus, as the Alpha Wheel t
     CHECK(panel.keyPressed(previous));
     panel.focusLost(juce::Component::focusChangedByMouseClick);
     CHECK(m.take() == (Sent{{0, minus, 1}, {0, minus, 0}}));
-    CHECK(!panel.keyPressed(juce::KeyPress('a')) && !panel.keyPressed(juce::KeyPress(juce::KeyPress::leftKey)));
+    CHECK(!panel.keyPressed(juce::KeyPress('a')));  // no synth: nothing to find
     panel.settingsPage().setVisible(true);
     CHECK(!panel.keyPressed(next));
     CHECK(m.take().empty());
@@ -1335,14 +1335,14 @@ TEST(app_panel_screen) {
     K2Processor p(false);
     p.prepareToPlay(48000, 480);
     Panel panel(p);  // before any sound was asked for
-    panel.setSize(2400, 1120);
+    panel.setSize(2400, 1192);
     auto image = painted(panel);
     const auto paper = juce::Colour(0xffb9cfe8).getBrightness();
     int wrong = 0, lit = 0;
     p.withEngine([&](k2::app::Engine& e) {
         for (int y = 0; y < 64; ++y)
             for (int x = 0; x < 240; ++x) {
-                const auto c = image.getPixelAt(int(2 * (122 + (float(x) + .5f) * 2.25f)), int(2 * (62 + (float(y) + .5f) * 2.25f)));
+                const auto c = image.getPixelAt(int(2 * (122 + (float(x) + .5f) * 2.25f)), int(2 * (62 + Panel::kBar + (float(y) + .5f) * 2.25f)));
                 const bool dark = c.getBrightness() < paper / 2;
                 wrong += dark != e.machine().lcd.pixel(x, y);
                 lit += dark;
@@ -1375,7 +1375,7 @@ TEST(app_panel_screen) {
         p.withEngine([&](k2::app::Engine& e) { for (int b : {0xB1, 0x00, i ? 0x60 : 0x20}) e.machine().scanner.fromOs(uint8_t(b)); });
         play(p, 10);
         panel.timerCallback();
-        level[i] = brightness(painted(panel), (Panel::display() * 2).toNearestInt());
+        level[i] = brightness(painted(panel), (Panel::display().translated(0, Panel::kBar) * 2).toNearestInt());
     }
     CHECK(level[0] > level[1] + .01f);
     panel.settingsPage().open();
@@ -1390,13 +1390,13 @@ TEST(app_panel_dark_display) {
     K2Processor p(false);
     p.prepareToPlay(48000, 480);
     const auto rightPixels = [&](Panel& panel, bool dark) {
-        panel.setSize(2400, 1120);
+        panel.setSize(2400, 1192);
         const auto image = painted(panel);
         int wrong = 0;
         p.withEngine([&](k2::app::Engine& e) {
             for (int y = 0; y < 64; ++y)
                 for (int x = 0; x < 240; ++x) {
-                    const auto c = image.getPixelAt(int(2 * (122 + (float(x) + .5f) * 2.25f)), int(2 * (62 + (float(y) + .5f) * 2.25f)));
+                    const auto c = image.getPixelAt(int(2 * (122 + (float(x) + .5f) * 2.25f)), int(2 * (62 + Panel::kBar + (float(y) + .5f) * 2.25f)));
                     wrong += (dark ? c.getRed() > 160 : c.getRed() < 90) != e.machine().lcd.pixel(x, y);
                 }
         });
@@ -1464,7 +1464,7 @@ TEST(app_panel_works_the_machine) {  // through the queue, down to the OS
     events.up();
     play(p, 40);
     CHECK(screen(p).find("SetupMode") != std::string::npos);
-    const auto led = [&](const char* id) { return painted(panel).getPixelAt(int(middle(id).x) + 30, int(middle(id).y)).getRed(); };
+    const auto led = [&](const char* id) { return painted(panel).getPixelAt(int(middle(id).x) + 30, int(middle(id).y + Panel::kBar)).getRed(); };
     panel.timerCallback();
     CHECK(led("setup") > 200 && led("program") < 100);
 }
@@ -1476,12 +1476,12 @@ TEST(app_panel_messages) {
     Panel panel(p);
     const auto image = painted(panel);
     bool text = false;
-    for (int x = 130; x < 650 && !text; ++x) text = image.getPixelAt(x, 134).getBrightness() < .5f;
+    for (int x = 130; x < 650 && !text; ++x) text = image.getPixelAt(x, 134 + int(Panel::kBar)).getBrightness() < .5f;
     CHECK(text && p.message().contains("ROM"));
     Mouse m(panel);
     juce::String err;
     CHECK(p.drives().insertFiles({write(f, "x.krz", {1})}, err));
-    const auto slot = [&] { return brightness(painted(panel), juce::Rectangle<int>(60, 12).withCentre({985, 540})); };
+    const auto slot = [&] { return brightness(painted(panel), juce::Rectangle<int>(60, 12).withCentre({985, 540 + int(Panel::kBar)})); };
     const float empty = slot();
     panel.timerCallback();
     CHECK(slot() != empty);
@@ -1500,16 +1500,16 @@ TEST(app_panel_without_keyboard) {  // like the rack module: the drives move up 
         const auto whole = painted(panel);
         const auto press = [&](const char* id) { m.down(middle(id)); m.up(); };
         press("hideKeyboard");
-        CHECK(panel.getWidth() == 1200 && panel.getHeight() == 348);
+        CHECK(panel.getWidth() == 1200 && panel.getHeight() == 384);
         const auto image = painted(panel);
         int wrong = 0;
         const auto differs = [&](int x, int y, int from) {  // more than by the rounding of an edge
             return std::abs(image.getPixelAt(x, y).getBrightness() - whole.getPixelAt(x, from).getBrightness()) > .01f;
         };
         for (int x = 0; x < 1200; ++x) {
-            for (int y = 0; y < 309; ++y) wrong += differs(x, y, y);
+            for (int y = 0; y < 345; ++y) wrong += differs(x, y, y);
             if (x > 340 && x < 1180)  // right of it the window has its resize corner
-                for (int y = 314; y < 348; ++y) wrong += differs(x, y, y + 212);
+                for (int y = 350; y < 384; ++y) wrong += differs(x, y, y + 212);
         }
         CHECK_EQ(wrong, 0);
         m.take();
@@ -1519,28 +1519,28 @@ TEST(app_panel_without_keyboard) {  // like the rack module: the drives move up 
         press("enter");
         CHECK_EQ(m.take().size(), size_t(2));
         const auto slot = middle("scsi0");
-        panel.filesDropped({write(f, "disk.img", std::vector<uint8_t>(1 << 20)).getFullPathName()}, int(slot.x), int(slot.y) - 212);
+        panel.filesDropped({write(f, "disk.img", std::vector<uint8_t>(1 << 20)).getFullPathName()}, int(slot.x), int(slot.y + Panel::kBar) - 212);
         CHECK(p.drives().text(k2::Drive::Scsi0).isNotEmpty());
         press("settings");  // needs the whole height
-        CHECK_EQ(panel.getHeight(), 560);
+        CHECK_EQ(panel.getHeight(), 596);
         panel.settingsPage().setVisible(false);
-        CHECK_EQ(panel.getHeight(), 348);
-        panel.setSize(900, 261);
+        CHECK_EQ(panel.getHeight(), 384);
+        panel.setSize(900, 288);
     }
     Panel again(p);
-    CHECK(again.getWidth() == 900 && again.getHeight() == 261);
+    CHECK(again.getWidth() == 900 && again.getHeight() == 288);
     Mouse m(again);
     m.down(middle("hideKeyboard"));
     m.up();
-    CHECK(again.getWidth() == 900 && again.getHeight() == 420);
+    CHECK(again.getWidth() == 900 && again.getHeight() == 447);
 }
 
 TEST(app_panel_remembers_its_size) {
     Folder f(false);
     K2Processor p(false);
-    { Panel(p).setSize(900, 420); }
+    { Panel(p).setSize(900, 447); }
     Panel again(p);
-    CHECK(again.getWidth() == 900 && again.getHeight() == 420);
+    CHECK(again.getWidth() == 900 && again.getHeight() == 447);
 }
 
 // Saved by the stage 4 build: version, parameters and MEMORY, nothing else.
@@ -2477,4 +2477,1069 @@ int main(int argc, char** argv) {
     std::setbuf(stdout, nullptr);  // a crash keeps what was printed
     const juce::ScopedJuceInitialiser_GUI gui;  // the VST3 host needs the message manager
     return ens_test::run(argc, argv);
+}
+
+TEST(app_panel_computer_keys) {  // arrows, digits and the rest work the panel; what the DAW needs is left to it (James Whittaker's; Up and Down are ours)
+    Folder f(false);
+    K2Processor p(false);
+    Panel panel(p);
+    Mouse m(panel);
+    using Key = juce::KeyPress;
+    const struct { int key; k2::Button button; } keys[] = {
+        {Key::upKey, k2::Button::Minus}, {Key::downKey, k2::Button::Plus}, {Key::leftKey, k2::Button::Left}, {Key::rightKey, k2::Button::Right},
+        {Key::numberPad0, k2::Button::Digit0}, {Key::numberPad7, k2::Button::Digit7}, {'3', k2::Button::Digit3}, {Key::returnKey, k2::Button::Enter},
+        {Key::escapeKey, k2::Button::Cancel}, {Key::backspaceKey, k2::Button::Clear}, {Key::numberPadAdd, k2::Button::Plus}, {Key::numberPadSubtract, k2::Button::Minus}};
+    {  // ponytail: James checks the flipped number pad here too; that comes in step 4
+        for (const auto& k : keys) {
+            CHECK(panel.keyPressed(Key(k.key)) && panel.keyPressed(Key(k.key)));  // the second: the computer's repeat
+            CHECK(m.take() == (Sent{{0, int(k.button), 1}}));
+            CHECK(panel.keyStateChanged(false));
+            CHECK(m.take() == (Sent{{0, int(k.button), 0}}));
+        }
+    }
+    CHECK(panel.keyPressed(Key(Key::upKey)));
+    panel.focusLost(juce::Component::focusChangedDirectly);
+    CHECK(m.take() == (Sent{{0, int(k2::Button::Minus), 1}, {0, int(k2::Button::Minus), 0}}));
+    CHECK(!panel.keyPressed(Key(Key::spaceKey)) && !panel.keyPressed(Key('s')) && !panel.keyPressed(Key('3', juce::ModifierKeys::ctrlModifier, 0)));
+    panel.settingsPage().open();
+    CHECK(!panel.keyPressed(Key(Key::upKey)) && m.take().empty());
+}
+
+// A panel in Original with a running synth, and its timer.
+struct Running {
+    explicit Running(const char* os) : p(false) {
+        p.settings().setValue("original", true);
+        p.settings().setValue("darkDisplay", true);
+        p.prepareToPlay(48000, 480);
+        if (p.os() != os) p.setOs(os);
+        panel = std::make_unique<Panel>(p);
+        panel->setSize(2400, 1192);
+        CHECK(waitUntil([&] { p.patches().update(); return !p.patches().reading() && !p.patches().all().empty(); }, 30000));
+        look();
+    }
+    void look(int rounds = 40, int size = 480) {  // a round: a thirtieth of a second
+        for (int i = 0; i < rounds; ++i) {
+            play(p, std::max(1, 1600 / size), {}, size);
+            p.learn().poll();
+            panel->timerCallback();
+        }
+    }
+    void send(const juce::MidiMessage& m) { play(p, 1, {{0, m}}); }
+    void note(int channel, int key = 60) {
+        send(juce::MidiMessage::noteOn(channel, key, juce::uint8(90)));
+        play(p, 5);
+        send(juce::MidiMessage::noteOff(channel, key));
+    }
+    void key(int code, juce::juce_wchar c = 0, int mods = 0) { used = panel->keyPressed(juce::KeyPress(code, mods, c)); panel->keyStateChanged(false); }
+    void type(const char* text) { for (; *text; ++text) key(std::toupper(*text), juce::juce_wchar(*text)); }
+    std::pair<int, int> now() {
+        int channel = -1, program = -1;
+        p.patches().now(channel, program);
+        return {channel + 1, program};
+    }
+    juce::String notice() { return panel->topBar().notice(); }
+    // Until that is so, with all that the message loop would do meanwhile.
+    bool until(const std::function<bool()>& done, int ms = 20000) {
+        return waitUntil([&] {
+            look(1);
+            p.patches().update();
+            p.edit().dispatchPendingMessages();
+            return done();
+        }, ms);
+    }
+    bool wheel(juce::Point<float> at, const juce::MouseWheelDetails& w) {  // over the panel's drawing, as it also comes from the pages; true: the synth's program went on
+        const int before = now().second;
+        const auto time = juce::Time::getCurrentTime();
+        const auto where = (at + juce::Point<float>(0, Panel::kBar)) * (float(panel->getWidth()) / Panel::kWidth);
+        panel->mouseWheelMove({juce::Desktop::getInstance().getMainMouseSource(), where, {}, 0, 0, 0, 0, 0, panel.get(), panel.get(), time, where, time, 1, false}, w);
+        look(20);
+        return now().second != before;
+    }
+    std::string line(int row) { return screen(p).substr(size_t(row) * 41, 40); }
+    void keep(const char* name) {
+        juce::MemoryOutputStream png;
+        juce::PNGImageFormat().writeImageToStream(painted(*panel), png);
+        const auto dir = juce::File::getCurrentWorkingDirectory().getChildFile("build-app/panels");
+        dir.createDirectory();
+        dir.getChildFile(name).replaceWithData(png.getData(), png.getDataSize());
+    }
+    Folder f;
+    K2Processor p;
+    std::unique_ptr<Panel> panel;
+    bool used = false;
+};
+
+TEST(app_browser) {  // the list from the second machine, and choosing from it on the one that plays
+    if (noRoms()) return;
+    for (const char* os : {kNew, "1.0C"}) {
+        Folder f;
+        K2Processor p(false);
+        p.settings().setValue("original", true);
+        p.settings().setValue("darkDisplay", true);
+        p.prepareToPlay(48000, 480);
+        if (p.os() != os) p.setOs(os);
+        CHECK(p.os() == os);
+        Panel panel(p);
+        auto& patches = p.patches();
+        const auto ready = [&] {
+            return waitUntil([&] {
+                patches.update();
+                return !patches.reading() && !patches.all().empty();
+            }, 30000);
+        };
+        CHECK(ready());
+        CHECK_EQ(int(patches.all().size()), 199);
+        CHECK(listed(patches, 2).name == (std::string(os) == "1.0C" ? "Vectoring 1" : "Stereo Grand") && !listed(patches, 2).inRam && !patches.find(200));
+        const auto line = [&] { return juce::String(screen(p)).contains(listed(patches, 150).name); };
+        play(p, 20);
+        int channel = -1, program = -1;
+        CHECK(patches.now(channel, program) && channel == 0 && program == 1);
+        CHECK(!line());
+        patches.choose(150);
+        play(p, 40);
+        CHECK(patches.now(channel, program) && program == 150 && line());
+        patches.step(1);
+        play(p, 40);
+        CHECK(patches.now(channel, program) && program == 151);
+        patches.choose(199);
+        play(p, 40);
+        patches.step(1);  // round to the first
+        play(p, 40);
+        CHECK(patches.now(channel, program) && program == 1);
+
+        for (bool down : {true, false}) {  // another channel: the browser chooses on that one
+            panel.post({k2::app::PanelEvent::Button, uint8_t(k2::Button::ChanUp), int16_t(down)});
+            play(p, 30);
+        }
+        patches.choose(77);
+        play(p, 40);
+        CHECK(patches.now(channel, program) && channel == 1 && program == 77);
+
+        panel.openPage(TopBar::Browser);
+        CHECK(ready());
+        auto& page = panel.browserPage();
+        CHECK(page.isVisible() && page.shown().size() == 199);
+        page.search().setText(std::string(os) == "1.0C" ? "vectoring" : "flute");
+        page.choose(0, 0);
+        const auto some = page.shown();
+        CHECK(!some.empty() && some.size() < 12);
+        for (int id : some) CHECK(listed(patches, id).name.containsIgnoreCase(page.search().getText()));
+        page.search().setText("");
+        patches.setFavourite(77, true);
+        patches.update();
+        page.choose(1, 0);
+        CHECK(page.shown() == std::vector<int>{77});
+        K2Processor other(false);
+        CHECK(other.settings().getValue("favourites").startsWith("77 "));
+        page.choose(3, 0);
+        CHECK_EQ(int(page.shown().size()), 99);
+        page.choose(0, 0);
+        panel.timerCallback();
+        CHECK(panel.keyPressed(juce::KeyPress(juce::KeyPress::rightKey)));
+        play(p, 40);
+        CHECK(patches.now(channel, program) && program == 78);
+        for (int i = 0; i < 4; ++i) panel.timerCallback();
+        if (std::string(os) == "1.0C") continue;
+        const auto dir = juce::File::getCurrentWorkingDirectory().getChildFile("build-app/panels");
+        for (int k = 0; k < 3; ++k) {
+            if (k == 1) page.choose(0, 1 + int(k2::app::Sound::Strings));
+            if (k == 2) panel.openPage(TopBar::Main);
+            panel.setSize(2400, 1192);
+            juce::MemoryOutputStream png;
+            juce::PNGImageFormat().writeImageToStream(painted(panel), png);
+            dir.getChildFile("browser" + juce::String(k) + ".png").replaceWithData(png.getData(), png.getDataSize());
+        }
+        CHECK(panel.keyPressed(juce::KeyPress(juce::KeyPress::upKey)));  // the panel has the keys again
+        panel.keyStateChanged(false);
+    }
+}
+
+TEST(app_notices) {  // the bar says why a chosen program is not heard, and a click puts it right
+    if (noRoms()) return;
+    for (const char* os : {kNew, "1.0C"}) {
+        Running r(os);
+        auto& p = r.p;
+        auto& bar = r.panel->topBar();
+        CHECK(r.notice().isEmpty());
+        r.note(1);
+        r.look();
+        CHECK(r.notice().isEmpty());
+        for (int i = 0; i < 3; ++i) press(p, Button::ChanUp);
+        r.look();
+        CHECK(r.now().first == 4 && r.notice().endsWith(" 1"));
+        if (std::string(os) != "1.0C") r.keep("notice.png");
+        bar.onNotice();
+        r.look(60);
+        CHECK(r.now().first == 1 && r.notice().isEmpty());
+        r.note(3);
+        r.look();
+        CHECK(r.notice().isEmpty());  // channel 1 has just had notes as well: the host plays several
+        press(p, Button::Disk);
+        juce::Thread::sleep(10100);
+        r.note(3);
+        r.look();
+        CHECK(r.notice().endsWith(" 3"));
+        bar.onNotice();  // from another mode, and upwards
+        r.look(60);
+        CHECK(r.now().first == 3 && r.notice().isEmpty() && shows(p, "ProgramMode"));
+
+        p.patches().choose(41);
+        r.look();
+        press(p, Button::Edit);
+        r.look();
+        CHECK(r.notice().startsWith("LCD"));
+        p.patches().choose(77);
+        r.look();
+        CHECK(r.now().second == 41);  // the OS takes none there
+        r.panel->openPage(TopBar::Browser);
+        bar.onNotice();
+        r.look(60);
+        CHECK(r.notice().isEmpty() && r.panel->browserPage().isVisible() && shows(p, "ProgramMode"));  // and it stays on its page
+        r.panel->openPage(TopBar::Main);
+        p.patches().choose(77);
+        r.look();
+        CHECK(r.now().second == 77);
+
+        press(p, Button::Edit);  // with a change: the OS asks whether to save it, and that is left to the user
+        press(p, Button::Plus);
+        r.look();
+        bar.onNotice();
+        r.look(60);
+        CHECK(r.line(3).find("before exiting?") != std::string::npos);
+        r.key(juce::KeyPress::escapeKey);  // Cancel
+        r.look();
+        CHECK(r.line(0).rfind("EditProg", 0) == 0);
+        bar.onNotice();
+        r.look(60);
+        press(p, Button::Soft6);  // No
+        r.look();
+        CHECK(shows(p, "ProgramMode"));
+
+        press(p, Button::Setup);
+        r.look();
+        CHECK(r.notice().startsWith("Setup"));
+        bar.onNotice();
+        r.look(60);
+        CHECK(r.notice().isEmpty() && shows(p, "ProgramMode"));
+    }
+}
+
+TEST(app_channels) {  // arrows, mouse wheel and list
+    if (noRoms()) return;
+    for (const char* os : {kNew, "1.0C"}) {
+        Running r(os);
+        auto& bar = r.panel->topBar();
+        r.p.patches().choose(41);
+        bar.onChannel(1);
+        r.look(60);
+        CHECK(r.now().first == 2 && bar.channel() == 1);
+        r.p.patches().choose(123);
+        bar.onChannel(-1);
+        bar.onChannel(-1);  // quickly, and round to the last
+        r.look(3);
+        CHECK(bar.channel() == 15);  // the bar is there already
+        r.look(60);
+        CHECK(r.now().first == 16 && bar.channel() == 15);
+        const auto wheel = [&](float y) {
+            const auto now = juce::Time::getCurrentTime();
+            const auto at = TopBar::channelBox().getCentre().toFloat();
+            bar.mouseWheelMove({juce::Desktop::getInstance().getMainMouseSource(), at, {}, 0, 0, 0, 0, 0, &bar, &bar, now, at, now, 1, false}, {0, y, false, false, false});
+        };
+        for (int i = 0; i < 9; ++i) wheel(.3f);
+        r.look(120);
+        CHECK(r.now().first == 9);
+        wheel(-.3f);
+        r.look(60);
+        CHECK(r.now().first == 8);
+
+        press(r.p, Button::Song);
+        r.note(2);
+        r.look(6);
+        bar.onChannels();
+        auto& list = r.panel->channels();
+        CHECK(list.isVisible());
+        if (std::string(os) != "1.0C") r.keep("channels.png");
+        const auto programs = r.p.patches().programs();
+        CHECK(programs[0] == 41 && programs[1] == 123);
+        const auto now = juce::Time::getCurrentTime();
+        const auto at = list.row(1).getCentre().toFloat();
+        list.mouseDown({juce::Desktop::getInstance().getMainMouseSource(), at, {}, 0, 0, 0, 0, 0, &list, &list, now, at, now, 1, false});
+        CHECK(!list.isVisible());
+        r.look(120, 2048);  // with large blocks the synth answers late
+        CHECK(r.now() == std::make_pair(2, 123) && r.notice().isEmpty() && shows(r.p, "ProgramMode"));
+
+        // Without the keyboard the window is low: all 16 still fit.
+        r.p.settings().setValue("hideKeyboard", true);
+        Panel low(r.p);
+        low.topBar().onChannels();
+        CHECK(low.channels().getHeight() == 384 && low.channels().row(15).getBottom() <= 384);
+        bar.onChannels();
+        list.keyPressed(juce::KeyPress(juce::KeyPress::escapeKey));
+        CHECK(!list.isVisible());
+    }
+}
+
+TEST(app_typing) {  // programs by number and name, and new names
+    if (noRoms()) return;
+    using Key = juce::KeyPress;
+    for (const char* os : {kNew, "1.0C"}) {
+        const bool old = std::string(os) == "1.0C";
+        Running r(os);
+        auto& bar = r.panel->topBar();
+        r.type("41");
+        r.look();
+        r.key(Key::returnKey);
+        r.look();
+        CHECK(r.now().second == 41 && bar.finding().isEmpty());
+
+        r.type("glo");
+        r.look();
+        CHECK(r.used && bar.finding() == "glo");
+        const auto named = [&] { return r.p.patches().find(r.now().second)->name; };
+        if (!old) CHECK(named() == "Glockenspiel");
+        if (!old) r.keep("find.png");
+        r.key(Key::escapeKey);
+        CHECK(bar.finding().isEmpty());
+        r.type("bass");
+        r.look();
+        const int first = r.now().second;
+        CHECK(named().containsIgnoreCase("bass"));
+        r.key(Key::downKey);
+        r.look();
+        CHECK(r.now().second != first && named().containsIgnoreCase("bass"));
+        r.key(Key::upKey);
+        r.look();
+        CHECK(r.now().second == first);
+        r.key(' ', ' ');  // part of a name now, the DAW's otherwise
+        CHECK(r.used && bar.finding() == "bass ");
+        r.type("zzz");
+        CHECK(r.used);
+        r.look();
+        for (int i = 0; i < 8; ++i) r.key(Key::backspaceKey);
+        CHECK(bar.finding().isEmpty());
+        r.key(' ', ' ');
+        CHECK(!r.used);
+        r.key('S', 's', juce::ModifierKeys::ctrlModifier);
+        CHECK(!r.used && bar.finding().isEmpty());
+
+        r.p.patches().choose(123);
+        r.look();
+        const auto openName = [&] {  // the synth's own page for it
+            press(r.p, Button::Edit);
+            r.look(10);
+            for (int i = 0; i < 6 && r.line(7).find("Name   Save") == std::string::npos; ++i) press(r.p, Button::Soft1);
+            press(r.p, Button(int(Button::Soft1) + int(r.line(7).find("Name")) * 6 / 40));
+            r.look(10);
+        };
+        openName();
+        const auto before = listed(r.p.patches(), 123).name;
+        CHECK(r.line(3).find(before.toStdString()) != std::string::npos && r.notice().startsWith("Type"));
+        r.type("Ghost Bells 7");
+        r.look(6);
+        CHECK(r.line(3).substr(16, 16) == "Ghost Bells 7   ");
+        if (!old) r.keep("naming.png");
+        r.key(Key::backspaceKey);
+        r.key(Key::numberPad0 + 4, '4');
+        r.key(Key::homeKey);
+        r.type("A ");
+        r.key(Key::deleteKey);
+        r.look(6);
+        CHECK(r.line(3).substr(16, 16) == "A host Bells 4  ");
+        r.key(Key::endKey);
+        r.type("xyz");  // only what fits
+        r.look(6);
+        r.key(Key::returnKey);
+        r.look(10);
+        press(r.p, Button::Exit);
+        r.look(10);
+        r.key(Key::returnKey);  // Yes
+        r.look(60);
+        CHECK(r.line(3).rfind("Save A host Bells 4", 0) == 0 && r.line(3).find("as: ID#200") != std::string::npos);
+        r.key(Key::returnKey);
+        r.look(60);
+        CHECK(shows(r.p, "ProgramMode") && r.now().second == 200);
+        CHECK(r.line(3).find("200*A host Bells 4") != std::string::npos);
+        CHECK(listed(r.p.patches(), 200).name.startsWith("A host Bells 4") && bar.label().startsWith("A host Bells 4"));  // at once, by the display
+        CHECK(r.until([&] { return !r.p.patches().reading(); }));  // and the list has been read again without being asked
+        CHECK(listed(r.p.patches(), 200).inRam && listed(r.p.patches(), 200).name.startsWith("A host Bells 4") && listed(r.p.patches(), 123).name == before);
+
+        openName();  // and given up
+        r.type("Q");
+        r.key(Key::escapeKey);
+        r.look(20);
+        CHECK(r.line(0).rfind("EditProg", 0) == 0);
+        press(r.p, Button::Exit);
+        r.look();
+        if (r.line(3).find("before exiting?") != std::string::npos) press(r.p, Button::Soft6);
+    }
+}
+
+TEST(app_rename_at_the_top) {  // a double click on the name or F2, a card for the number, and nothing in the synth before that is answered
+    if (noRoms()) return;
+    for (const char* os : {kNew, "1.0C"}) {
+        Running r(os);
+        // ponytail: James runs this in the K2000 rack skin too; that comes with the skins (step 4)
+        r.p.patches().choose(123);
+        r.look();
+        auto& bar = r.panel->topBar();
+        auto& card = r.panel->card();
+        auto& patches = r.p.patches();
+        const auto old = listed(patches, 123).name;
+        const auto click = [&](int clicks) {
+            const auto now = juce::Time::getCurrentTime();
+            const auto at = TopBar::name().getCentre().toFloat();
+            bar.mouseDown({juce::Desktop::getInstance().getMainMouseSource(), at, juce::ModifierKeys::leftButtonModifier, 0, 0, 0, 0, 0, &bar, &bar, now, at, now, clicks, false});
+        };
+        click(1);
+        CHECK(!bar.newName().isVisible() && !r.panel->browserPage().isVisible());  // it may be the first of two
+        click(2);
+        CHECK(bar.newName().isVisible() && bar.newName().getText() == old && bar.newName().getHighlightedText() == old);
+        bar.newName().onEscapeKey();
+        CHECK(!bar.newName().isVisible());
+        bar.startRename();
+        bar.newName().onReturnKey();  // the same name: nothing to do
+        r.look(20);
+        CHECK(shows(r.p, "ProgramMode") && !card.isVisible());
+
+        for (const auto page : {TopBar::Main, TopBar::Editor, TopBar::Browser}) {  // given up: as it was, everywhere
+            r.panel->openPage(page);
+            r.key(juce::KeyPress::F2Key);
+            CHECK(bar.newName().isVisible());
+            bar.newName().setText("Ghost Bells 7 and more~", true);
+            if (os == kNew && page == TopBar::Main) r.keep("rename.png");
+            bar.newName().onReturnKey();
+            CHECK(card.saves() && card.name().getText() == "Ghost Bells 7 an" && card.number().getText() == "123");
+            if (page == TopBar::Browser) r.keep("rename-card.png");
+            card.answer(0);
+            r.look(60);
+            CHECK(!card.isVisible() && bar.label() == old && listed(patches, 123).name == old && !listed(patches, 123).inRam && shows(r.p, "ProgramMode"));
+            CHECK(r.panel->browserPage().isVisible() == (page == TopBar::Browser) && r.panel->editorPage().isVisible() == (page == TopBar::Editor));
+        }
+
+        bar.startRename();
+        bar.newName().setText("Ghost Bells 7", true);
+        bar.newName().onReturnKey();
+        card.answer(1);
+        CHECK(r.until([&] { return bar.label() == "Ghost Bells 7 *"; }));
+        CHECK(r.panel->browserPage().isVisible() && r.now().second == 123 && shows(r.p, "123*Ghost Bells 7"));
+        CHECK(r.until([&] { return !patches.reading(); }));
+        CHECK(listed(patches, 123).name == "Ghost Bells 7" && listed(patches, 123).inRam);
+
+        r.panel->openPage(TopBar::Main);  // and again, under another number: the first stays what it is
+        patches.setFavourite(123, true);
+        bar.startRename();
+        bar.newName().setText("Mine", true);
+        bar.newName().onReturnKey();
+        CHECK(card.nextFree() == 200);
+        card.number().setText("200");
+        card.answer(1);
+        CHECK(r.until([&] { return bar.label() == "Mine *" && r.now().second == 200; }) && shows(r.p, "200*Mine"));
+        CHECK(r.until([&] { return !patches.reading(); }) && listed(patches, 123).name == "Ghost Bells 7" && listed(patches, 200).name == "Mine");
+
+        patches.choose(123);
+        CHECK(r.until([&] { return bar.label() == "Ghost Bells 7 *"; }));
+        bar.startRename();
+        bar.newName().setText("Star", true);
+        bar.newName().onReturnKey();
+        card.answer(1);
+        CHECK(r.until([&] { return bar.label() == "Star *"; }) && patches.isFavourite(123));
+        patches.setFavourite(123, false);
+
+        bar.startRename();  // another program comes in between: nothing is renamed
+        patches.choose(5);
+        r.look(20);
+        CHECK(!bar.newName().isVisible());
+        bar.startRename();
+        bar.newName().setText("Wrong one", true);
+        bar.newName().onReturnKey();
+        patches.choose(6);
+        r.look(20);
+        CHECK(!card.isVisible());
+    }
+}
+
+TEST(app_save_over_itself) {  // Save in the editor and Write beside the name, also for what the synth's own editor has open
+    if (noRoms()) return;
+    for (const char* os : {kNew, "1.0C"}) {
+        Running r(os);
+        auto& patches = r.p.patches();
+        auto& edit = r.p.edit();
+        auto& bar = r.panel->topBar();
+        auto& card = r.panel->card();
+        auto& page = r.panel->editorPage();
+        patches.choose(20);
+        r.look();
+        const auto name = bar.label();
+        r.panel->openPage(TopBar::Editor);
+        const auto ready = [&] { return edit.ready() && edit.canSave() && edit.id() == r.now().second; };
+        CHECK(r.until(ready));
+        const auto factory = edit.program().data();
+        page.onSave();  // nothing is changed
+        CHECK(r.until([&] { return edit.note().startsWith("Saved already"); }) && !listed(patches, 20).inRam);
+        auto next = edit.program();
+        next.setAlgorithm(0, 27);
+        edit.change(next);
+        CHECK(edit.changed());
+        page.onSave();
+        r.look(3);
+        CHECK(edit.ready());  // the page does not go away meanwhile
+        CHECK(r.until([&] { return edit.note().startsWith("Saved as 20 "); }));
+        CHECK(r.now().second == 20 && !edit.changed() && edit.canGoBack() == ProgramEdit::Back::Factory && edit.canUndo() && edit.program().data() == next.data());
+        CHECK(r.until([&] { return !patches.reading() && ready(); }) && listed(patches, 20).inRam && bar.label() == name + " *");
+        r.keep("editor-saved.png");
+
+        page.onSaveAs();
+        CHECK(card.saves() && card.number().getText() == "200" && card.name().getText() == name);
+        card.name().setText("Another");
+        r.keep("editor-save.png");
+        card.answer(1);
+        CHECK(r.until([&] { return r.now().second == 200 && ready() && !patches.reading(); }) && page.isVisible() && bar.label() == "Another *" && edit.program().data() == next.data());
+        CHECK(listed(patches, 200).name == "Another" && listed(patches, 20).name == name);
+
+        // To the built-in one, which is then not changed either.
+        patches.choose(20);
+        CHECK(r.until([&] { return edit.id() == 20 && ready(); }) && edit.canGoBack() == ProgramEdit::Back::Factory);
+        edit.goBack();
+        CHECK(r.until([&] { return bar.label() == name && ready(); }) && edit.program().data() == factory && !listed(patches, 20).inRam);
+
+        // What the synth's own editor has changed, from here:
+        const auto change = [&] {
+            press(r.p, Button::Edit);
+            press(r.p, Button::Plus);
+            CHECK(r.until([&] { return r.notice().startsWith("LCD") && bar.changed(); }, 6000));  // after what was said last
+        };
+        change();
+        bar.onWrite();
+        CHECK(r.until([&] { return r.notice().startsWith("Saved"); }) && r.until([&] { return !patches.reading() && ready(); }));
+        CHECK(page.isVisible() && shows(r.p, "ProgramMode") && r.now().second == 20 && listed(patches, 20).inRam && edit.program().data() != factory && bar.label() == name + " *");
+        const auto once = edit.program().data();
+
+        for (int answer = 0; answer < 4; ++answer) {
+            r.look(150);
+            change();
+            bar.onNotice();
+            CHECK(r.until([&] { return card.asks(); }, 5000) && page.isVisible());
+            if (!answer) r.keep("question.png");
+            card.answer(answer);
+            if (answer == 0) {
+                r.look(40);
+                CHECK(!card.isVisible() && r.line(0).rfind("EditProg", 0) == 0);
+                press(r.p, Button::Exit);  // the question again, and again on a card
+                CHECK(r.until([&] { return card.asks(); }, 5000));
+                card.answer(1);
+            }
+            if (answer == 2) {
+                CHECK(r.until([&] { return card.saves(); }, 5000) && card.number().getText().getIntValue() >= 200 && card.name().getText() == name);
+                card.number().setText("300");
+                card.answer(1);
+            }
+            CHECK(r.until([&] { return r.line(0).rfind("ProgramMode", 0) == 0 && !patches.reading() && ready(); }) && !card.isVisible() && page.isVisible());
+            CHECK(r.now().second == (answer == 2 ? 300 : 20));
+            if (answer < 2) CHECK(edit.program().data() == once);
+            if (answer == 2) {
+                CHECK(listed(patches, 300).name == name && edit.program().data() != once);
+                patches.choose(20);
+                CHECK(r.until([&] { return edit.id() == 20 && ready(); }) && edit.program().data() == once);
+            }
+            if (answer == 3) CHECK(r.until([&] { return ready() && edit.program().data() != once; }));  // the editor has read it again
+        }
+
+        r.panel->openPage(TopBar::Main);  // and a new name for it in the same go
+        r.look(150);
+        change();
+        bar.startRename();
+        bar.newName().setText("In one go", true);
+        bar.newName().onReturnKey();
+        card.answer(1);
+        CHECK(r.until([&] { return bar.label() == "In one go *"; }) && shows(r.p, " 20*In one go") && r.now().second == 20);
+        r.look(150);
+        bar.onWrite();  // from the panel, with nothing to do
+        CHECK(r.until([&] { return r.notice().startsWith("Saved already"); }, 8000));
+    }
+}
+
+TEST(app_write_on_the_panel) {  // it is lit by what the synth's own editors change too, and saves it where the user is
+    if (noRoms()) return;
+    for (const char* os : {kNew, "1.0C"}) {
+        Running r(os);
+        auto& patches = r.p.patches();
+        auto& bar = r.panel->topBar();
+        auto& card = r.panel->card();
+        const auto tap = [&](Button b) {
+            press(r.p, b);
+            r.look(12);
+        };
+        const auto soft = [&](const char* name) { tap(Button(int(Button::Soft1) + int(r.line(7).find(name)) * 6 / 40)); };
+        const auto in = [&](const char* title) { return r.line(0).rfind(title, 0) == 0; };
+        const auto saved = [&](const char* notice) { return r.until([&] { return r.notice().startsWith(notice); }, 8000) && r.until([&] { return !patches.reading(); }); };
+        patches.choose(20);
+        r.look();
+        const auto name = bar.label();
+        CHECK(!bar.changed());
+        tap(Button::Edit);
+        soft("LAYER");
+        CHECK(in("EditProg:LAYER") && !bar.changed());
+        tap(Button::Plus);
+        CHECK(bar.changed());
+        if (os == kNew) r.keep("write-lit.png");
+        tap(Button::Minus);
+        CHECK(bar.changed());  // as the OS has it
+        tap(Button::Plus);
+        const auto page = r.line(7), value = r.line(3);
+        bar.onWrite();
+        CHECK(saved("Saved as 20"));
+        CHECK(r.until([&] { return in("EditProg:LAYER") && r.line(7) == page && r.line(3) == value; }, 8000));  // still there
+        r.look(20);
+        CHECK(!bar.changed() && listed(patches, 20).inRam && listed(patches, 20).name == name && !listed(patches, 200).inRam);
+        bar.onWrite();
+        r.look(4);
+        CHECK(r.notice() == "Saved already." && in("EditProg:LAYER"));
+        tap(Button::Exit);
+        CHECK(in("ProgramMode") && r.now().second == 20 && bar.label() == name + " *");  // it did not ask
+
+        tap(Button::Edit);  // a new name there
+        for (int i = 0; i < 6 && r.line(7).find("Name   Save") == std::string::npos; ++i) tap(Button::Soft1);
+        soft("Name");
+        r.type("By hand");
+        soft("OK");
+        CHECK(bar.changed());
+        bar.onWrite();
+        CHECK(saved("Saved as 20") && in("EditProg") && !bar.changed());
+        CHECK(r.until([&] { return r.line(7).find("Name   Save") != std::string::npos; }, 8000));
+        r.look(20);
+        tap(Button::Exit);
+        r.look();
+        CHECK(bar.label() == "By hand *" && r.now().second == 20);
+        CHECK(r.until([&] { return !patches.reading(); }) && listed(patches, 20).name == "By hand");
+
+        {  // from another layer and a later page
+            patches.choose(41);  // with more than one layer in both
+            r.look();
+            tap(Button::Edit);
+            tap(Button::ChanUp);
+            tap(Button::Soft6);
+            soft("F4 AMP");
+            const auto here = r.line(0), buttons = r.line(7);
+            CHECK(here.find("Layer:2/") != std::string::npos);
+            tap(Button::Plus);
+            CHECK(bar.changed());
+            bar.onWrite();
+            CHECK(saved("Saved as 41"));
+            CHECK(r.until([&] { return r.line(0) == here && r.line(7) == buttons; }, 8000) && !bar.changed());
+            tap(Button::Exit);
+            patches.choose(20);
+            r.look();
+        }
+
+        // A keymap, from within the program: that is saved, and the program is left as it is.
+        const auto keymaps = [&] { return patches.keymaps().size(); };
+        const auto before = keymaps();
+        tap(Button::Edit);
+        soft("KEYMAP");
+        tap(Button::Edit);
+        CHECK(in("EditKeyMap") && !bar.changed());
+        tap(Button::Down);
+        tap(Button::Plus);
+        CHECK(bar.changed());
+        r.panel->openPage(TopBar::Editor);
+        bar.startRename();
+        bar.newName().setText("Other", true);
+        bar.newName().onReturnKey();
+        card.answer(1);  // not now
+        r.look(10);
+        CHECK(r.notice().startsWith("LCD is editing") && in("EditKeyMap"));
+        r.look(150);
+        bar.onWrite();
+        CHECK(r.until([&] { return card.saves(); }, 8000) && r.panel->editorPage().isVisible());  // a built-in one: under which number?
+        card.number().setText("210");
+        card.answer(1);
+        CHECK(saved("Saved as 210"));
+        r.look(20);
+        CHECK(in("EditKeyMap") || in("EditProg"));
+        CHECK(r.until([&] { return keymaps() == before + 1; }) && patches.keymaps().count(210) == 1);
+        CHECK(listed(patches, 20).name == "By hand" && !patches.find(210) && !patches.find(200));
+        r.panel->openPage(TopBar::Main);
+        for (int i = 0; i < 4 && !in("ProgramMode"); ++i) {
+            if (r.line(3).find("before exiting?") != std::string::npos) tap(Button::Soft6);
+            else tap(Button::Exit);
+        }
+
+        tap(Button::Setup);  // and a setup
+        CHECK(!bar.changed());
+        tap(Button::Edit);
+        CHECK(in("EditSetup") && !bar.changed());
+        tap(Button::Plus);
+        CHECK(bar.changed());
+        bar.onWrite();
+        r.look(60);
+        CHECK(r.line(3).find(" as: ID#") != std::string::npos && !card.isVisible());  // the display asks
+        r.key(juce::KeyPress::returnKey);
+        r.look(60);
+        CHECK(!bar.changed());
+        tap(Button::Plus);  // and now it is the user's own: over itself, without a question
+        CHECK(bar.changed());
+        bar.onWrite();
+        CHECK(saved("Saved as ") && !bar.changed() && r.line(3).find(" as: ID#") == std::string::npos);
+    }
+}
+
+TEST(app_types) {  // what kind of sound a program is: guessed from the name, until the user says it
+    if (noRoms()) return;
+    Running r(kNew);
+    auto& patches = r.p.patches();
+    auto& edit = r.p.edit();
+    auto& page = r.panel->editorPage();
+    auto& card = r.panel->card();
+    using k2::app::Sound;
+    patches.choose(2);  // Stereo Grand
+    r.look();
+    r.panel->openPage(TopBar::Editor);
+    CHECK(r.until([&] { return edit.ready() && edit.id() == 2; }));
+    CHECK(listed(patches, 2).sound == Sound::Piano && !listed(patches, 2).given && page.type().isVisible());
+    const auto pick = [&](const juce::String& text) {
+        const auto menu = page.typeMenu();
+        for (juce::PopupMenu::MenuItemIterator item(menu); item.next();)
+            if (item.getItem().text.startsWith(text)) return item.getItem().action(), true;
+        return false;
+    };
+    const auto shown = [&](Sound s) {
+        r.panel->browserPage().choose(0, int(s) + 1);
+        const auto all = r.panel->browserPage().shown();
+        return [all](int id) { return std::find(all.begin(), all.end(), id) != all.end(); };
+    };
+    CHECK(shown(Sound::Piano)(2) && !shown(Sound::Bells)(2));
+    CHECK(pick("Bells"));
+    patches.update();
+    CHECK(listed(patches, 2).sound == Sound::Bells && listed(patches, 2).given && shown(Sound::Bells)(2) && !shown(Sound::Piano)(2));
+    page.update();
+    r.keep("type.png");
+    CHECK(!listed(patches, 2).inRam);  // the program itself is not touched
+    patches.refresh();
+    CHECK(r.until([&] { return !patches.reading(); }) && listed(patches, 2).sound == Sound::Bells);
+
+    page.onRename();
+    CHECK(card.saves() && card.number().getText() == "2" && card.name().getText() == "Stereo Grand" && card.name().getHighlightedText() == "Stereo Grand");
+    card.name().setText("Organ = loud");  // it goes with a new name
+    card.answer(1);
+    CHECK(r.until([&] { return r.panel->topBar().label() == "Organ = loud *" && !patches.reading(); }) && page.isVisible());
+    CHECK(listed(patches, 2).sound == Sound::Bells && listed(patches, 2).given);
+    r.until([&] { return edit.ready() && edit.canSave(); });
+    page.onSaveAs();  // and to another number
+    card.name().setText("Copy");
+    card.answer(1);
+    CHECK(r.until([&] { return r.now().second == 200 && !patches.reading(); }) && listed(patches, 200).sound == Sound::Bells && listed(patches, 2).sound == Sound::Bells);
+
+    {
+        K2Processor other(false);  // kept for all projects
+        other.prepareToPlay(48000, 480);
+        other.patches().refresh();
+        CHECK(waitUntil([&] { other.patches().update(); return !other.patches().reading() && other.patches().find(3); }, 30000));
+        other.patches().mark(200, "Copy", true);
+        CHECK(listed(other.patches(), 200).sound == Sound::Bells);
+    }
+    CHECK(r.until([&] { return edit.ready() && edit.id() == 200; }) && pick("Guess"));
+    CHECK(listed(patches, 200).sound == Sound::Other && !listed(patches, 200).given && listed(patches, 2).given);
+}
+
+TEST(app_names_at_once) {  // the bar has the name from the display while the list is still being read
+    if (noRoms()) return;
+    for (const char* os : {kNew, "1.0C"}) {
+        Folder f;
+        K2Processor p(false);
+        p.prepareToPlay(48000, 480);
+        if (p.os() != os) p.setOs(os);
+        CHECK(started(p));
+        Panel panel(p);
+        for (int i = 0; i < 12; ++i) {
+            play(p, 4);
+            panel.timerCallback();
+        }
+        int channel = 0, program = 0;
+        CHECK(p.patches().now(channel, program) && program > 0);
+        const auto label = panel.topBar().label();
+        CHECK(label.isNotEmpty() && !label.startsWith("Reading") && screen(p).find(label.toStdString()) != std::string::npos);
+        CHECK(waitUntil([&] { p.patches().update(); return !p.patches().reading(); }, 30000));
+        for (int i = 0; i < 3; ++i) panel.timerCallback();
+        CHECK(panel.topBar().label() == label && p.patches().all().size() > 100);
+    }
+}
+
+TEST(app_pages_cover_the_panel) {  // the mouse on a page does nothing on the panel behind it
+    if (noRoms()) return;
+    {  // the skins come in step 4
+        Running r(kNew);
+        r.p.patches().choose(50);
+        r.look();
+        juce::MouseWheelDetails down{0, -.5f, false, false, false};
+        const auto at = Panel::display().getCentre();
+        CHECK(r.wheel(at, down) && r.wheel(Panel::wheel().getCentre(), down));
+        const float volume = get(r.p, "volume");
+        juce::Point<float> knob;
+        for (const auto& i : Panel::items())
+            if (std::string(i.id) == "volume") knob = i.area().getCentre();
+        const auto nothing = [&] {
+            CHECK(!r.wheel(at, down) && !r.wheel(Panel::wheel().getCentre(), down));
+            const auto post = r.panel->post;
+            {
+                Mouse m(*r.panel);
+                for (const auto& i : Panel::items()) {
+                    if (i.area().getCentre().y > 300) continue;  // the browser leaves the keyboard, which can be seen
+                    m.down(i.area().getCentre());
+                    m.drag(i.area().getCentre() + juce::Point<float>(0, -30));
+                    m.up();
+                }
+                CHECK(m.take().empty());
+            }
+            r.panel->post = post;
+            r.wheel(knob, down);
+            CHECK(get(r.p, "volume") == volume && !r.panel->settingsPage().isVisible());
+        };
+        for (const auto page : {TopBar::Browser, TopBar::Editor}) {
+            r.panel->openPage(page);
+            nothing();
+        }
+        r.panel->openPage(TopBar::Main);
+        r.panel->topBar().onChannels();
+        nothing();
+        r.panel->channels().setVisible(false);
+        r.panel->topBar().startRename();
+        r.panel->topBar().newName().setText("x", false);
+        r.panel->topBar().newName().onReturnKey();
+        nothing();
+        r.panel->card().answer(0);
+        CHECK(r.wheel(at, down));
+    }
+}
+
+TEST(app_browser_cross) {
+    if (noRoms()) return;
+    Running r(kNew);
+    r.panel->openPage(TopBar::Browser);
+    auto& page = r.panel->browserPage();
+    const auto all = page.shown().size();
+    CHECK(!page.cross().isVisible());
+    const auto settle = [&] { page.search().onTextChange(); };  // JUCE calls it from the message loop
+    page.search().setText("bass", true);
+    settle();
+    CHECK(page.cross().isVisible() && page.shown().size() < all);
+    r.keep("cross.png");
+    page.cross().onClick();
+    settle();
+    CHECK(page.search().isEmpty() && !page.cross().isVisible() && page.shown().size() == all);
+}
+
+TEST(app_editor_revert_is_heard) {  // not only shown: after Revert, Undo and Redo the channel plays what the editor has
+    if (noRoms()) return;
+    for (const char* os : {kNew, "1.0C"})
+        for (const bool own : {false, true}) {  // a built-in program, and one in RAM
+            Running r(os);
+            auto& p = r.p;
+            auto& edit = p.edit();
+            auto& patches = p.patches();
+            const int id = std::string(os) == "1.0C" ? 41 : 2;
+            const auto spin = [&](int n) {
+                for (int i = 0; i < n; ++i) {
+                    r.look(1);
+                    patches.update();
+                    edit.dispatchPendingMessages();
+                }
+            };
+            const auto settle = [&] {
+                spin(20);
+                CHECK(waitUntil([&] { spin(1); return edit.ready() && edit.canSave(); }, 20000));
+                spin(20);
+            };
+            const auto hear = [&] {
+                std::vector<float> v;  // level and brightness of each 10 ms
+                juce::AudioBuffer<float> audio(p.getTotalNumOutputChannels(), 480);
+                for (int i = 0; i < 80; ++i) {
+                    juce::MidiBuffer midi;
+                    if (!i) midi.addEvent(note(true), 0);
+                    const juce::ScopedLock lock(p.getCallbackLock());
+                    p.processBlock(audio, midi);
+                    int crossings = 0;
+                    for (int s = 1; s < 480; ++s) crossings += (audio.getSample(0, s) > 0) != (audio.getSample(0, s - 1) > 0);
+                    v.push_back(float(crossings));
+                    v.push_back(audio.getMagnitude(0, 0, 480) * 200);
+                }
+                r.send(note(false));
+                play(p, 300);
+                return v;
+            };
+            const auto apart = [](const std::vector<float>& a, const std::vector<float>& b) {
+                float sum = 0;
+                for (size_t i = 0; i < a.size(); ++i) sum += std::abs(a[i] - b[i]);
+                return sum / float(a.size());
+            };
+            patches.choose(id);
+            spin(30);
+            r.panel->openPage(TopBar::Editor);
+            settle();
+            if (own) {
+                edit.save(200, "Mine");
+                spin(200);
+                settle();
+            }
+            const int here = own ? 200 : id;
+            CHECK_EQ(edit.id(), here);
+            const auto first = hear();
+            const float same = apart(first, hear());  // some programs are never quite the same
+            for (const bool large : {false, true}) {
+                const auto was = edit.program().data();
+                auto next = edit.program();
+                for (int l = 0; l < next.layers(); ++l)
+                    if (large) next.setAlgorithm(l, 27);
+                    else next.set(l, k2::app::fields(k2::app::Group::Pitch)[0], next.get(l, k2::app::fields(k2::app::Group::Pitch)[0]) + 24);
+                edit.change(next);
+                settle();
+                const auto changed = hear();
+                CHECK(apart(first, changed) > 3 * same + 3);
+                edit.goBack();
+                settle();
+                CHECK(edit.id() == here && r.now().second == here && edit.program().data() == was && edit.canUndo());  // it has not gone to another program
+                CHECK(apart(first, hear()) < 1.5f * same + .5f);
+                edit.undo();
+                settle();
+                CHECK(apart(changed, hear()) < 1.5f * same + .5f);
+                edit.redo();
+                settle();
+                CHECK(apart(first, hear()) < 1.5f * same + .5f);
+                CHECK(waitUntil([&] { spin(1); return patches.find(here) != nullptr; }, 20000));  // the list comes later than the sound
+                if (const auto* listed = patches.find(here)) CHECK(listed->inRam == own);
+            }
+        }
+}
+
+TEST(app_midi_learn) {
+    if (noRoms()) return;
+    Running r(kNew);
+    auto& p = r.p;
+    auto& learn = p.learn();
+    const auto cc = [&](int number, int value, int channel = 1) { r.send(juce::MidiMessage::controllerEvent(channel, number, value)); };
+    const auto teach = [&](const char* target, int number, int value = 20) {
+        learn.learn(target);
+        r.look(4);
+        CHECK(r.notice().startsWith("Move"));
+        cc(number, value);
+        r.look(4);
+        CHECK(learn.learning().isEmpty() && learn.source(target) == "CC " + juce::String(number));
+    };
+    teach("volume", 21);
+    if (true) {
+        learn.learn("button:16");
+        r.look(4);
+        r.keep("learn.png");
+        learn.stop();
+    }
+    cc(21, 127, 7);  // on any channel
+    CHECK(std::abs(get(p, "volume") - 1) < .001f);
+    cc(21, 0);
+    CHECK(get(p, "volume") == 0);
+    teach("pitchWheel", 22);
+    cc(22, 64);
+    CHECK(get(p, "pitchWheel") == .5f);
+    cc(22, 127);
+    CHECK(get(p, "pitchWheel") == 1);
+    cc(22, 64);
+
+    const auto dial = [&] { return r.now().second; };
+    p.patches().choose(50);
+    r.look();
+    teach("dial", 23, 60);
+    cc(23, 63);
+    r.look();
+    CHECK_EQ(dial(), 53);
+    cc(23, 61);
+    r.look();
+    CHECK_EQ(dial(), 51);
+
+    teach("button:17", 24, 127);  // the arrow down: the next program; once for each press, held or not
+    r.look();
+    CHECK_EQ(dial(), 51);
+    for (int i = 0; i < 2; ++i) cc(24, 0), cc(24, 127);
+    r.look(60);
+    CHECK_EQ(dial(), 53);
+    cc(24, 127);  // a button that sends only this
+    r.look();
+    CHECK_EQ(dial(), 54);
+
+    learn.learn("patch:next");  // a pad
+    r.note(10, 36);
+    r.look(4);
+    CHECK(learn.source("patch:next") == "note C2 on channel 10");
+    r.note(10, 36);
+    r.look();
+    CHECK_EQ(dial(), 55);
+    r.note(1, 36);  // the same key elsewhere is a note
+    r.look();
+    CHECK_EQ(dial(), 55);
+    learn.learn("modWheel");  // takes no note: it is played
+    r.note(1);
+    r.look(4);
+    CHECK(learn.learning() == "modWheel");
+    r.key(juce::KeyPress::escapeKey);
+    CHECK(r.used && learn.learning().isEmpty());
+
+    // The editor, for whatever layer and program is there.
+    auto& edit = p.edit();
+    const auto ready = [&] {
+        return waitUntil([&] { r.look(1); p.patches().update(); edit.dispatchPendingMessages(); return edit.ready() && edit.canSave(); }, 20000);
+    };
+    p.patches().choose(2);
+    r.panel->openPage(TopBar::Editor);
+    CHECK(waitUntil([&] { r.look(1); p.patches().update(); edit.dispatchPendingMessages(); return edit.ready() && edit.id() == 2; }, 20000));
+    auto& page = r.panel->editorPage();
+    juce::String target;
+    page.onLearn = [&](const juce::String& t, const juce::String&, juce::PopupMenu) { target = t; };
+    const auto right = [&](const char* title) {
+        auto* c = page.control(title);
+        CHECK(c != nullptr);
+        const auto now = juce::Time::getCurrentTime();
+        c->mouseDown({juce::Desktop::getInstance().getMainMouseSource(), {5, 20}, juce::ModifierKeys::rightButtonModifier, 0, 0, 0, 0, 0, c, c, now, {5, 20}, now, 1, false});
+        return target;
+    };
+    const auto coarse = k2::app::fields(k2::app::Group::Pitch)[0];
+    teach(right("Coarse").toRawUTF8(), 25);
+    const auto [lo, hi] = edit.program().limits(0, coarse);
+    cc(25, 127);
+    r.look(4);
+    CHECK(edit.program().get(0, coarse) == hi);
+    cc(25, 0);
+    r.look(4);
+    CHECK(edit.program().get(0, coarse) == lo && ready());
+    edit.undo();  // one turn is one step
+    CHECK(!edit.canUndo() && edit.program().get(0, coarse) != lo && ready());
+    const auto keymap = k2::app::fields(k2::app::Group::Keymap)[0];
+    teach(right("Keymap").toRawUTF8(), 26);  // a menu
+    cc(26, 127);
+    r.look(4);
+    CHECK(edit.program().get(0, keymap) == p.patches().keymaps().rbegin()->first && ready());
+    page.choose(EditorPage::Layer, 1);
+    cc(25, 127);
+    r.look(4);
+    CHECK(edit.program().get(1, coarse) == hi && ready());  // on another tab too, and for the layer that is chosen
+    r.panel->openPage(TopBar::Main);
+    const auto data = edit.program().data();
+    cc(25, 30);
+    r.look(4);
+    CHECK(edit.program().data() == data);  // not when it is closed
+
+    // Learned anew, kept for the next time, and forgotten.
+    teach("modWheel", 21);
+    CHECK(learn.source("volume").isEmpty());
+    {
+        K2Processor again(false);
+        CHECK(again.learn().source("modWheel") == "CC 21" && again.learn().source("dial") == "CC 23" && again.learn().source("patch:next").isNotEmpty());
+    }
+    learn.forget("modWheel");
+    set(p, "modWheel", .25f);
+    cc(21, 127);
+    CHECK(get(p, "modWheel") == .25f && learn.any());
+    learn.forgetAll();
+    CHECK(!learn.any() && !K2Processor(false).learn().any());
+    const int at = dial();
+    cc(24, 0);
+    cc(24, 127);
+    r.look();
+    CHECK_EQ(dial(), at);
 }

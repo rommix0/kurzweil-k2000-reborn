@@ -110,14 +110,28 @@ allow it: your ROM files or disks are there.
 - The mouse wheel over the display or the big wheel turns the Alpha Wheel: down for the next program, up for the one before.
 - The computer's Down and Up arrow keys are the plus and minus buttons: in Program mode the next and the previous program.
   Held, they repeat as the real buttons do. Click the panel first if the keys go elsewhere; a DAW may keep them for itself.
+  Left and Right, the digits (with or without the number pad), Enter, Esc (Cancel) and Backspace (CLR) are the panel's too.
+- In Program mode, typing letters finds a program by name; Up and Down go through what was found, Enter or Esc ends it.
+  On a naming page of the K2000, what you type goes into the name; F2 opens that page for the program that plays.
 - **Keyboard** hides the keys, sliders, wheels and pedals, and shows them again. The drives stay, under the buttons.
 - **Editor** opens James Whittaker's program editor on the program that plays: every parameter on three pages (Sound, Layer
   setup, Program & effects) as knobs, menus and switches, and envelopes you draw by dragging their points. Each change is
   heard at once. Undo, Redo and Revert take changes back; Save writes over the program, Save as gives it a number and name of
   its own, Rename gives it a new name. A right click on a control offers MIDI learn. Close or Esc goes back to the panel.
-  If the K2000's own editor is open on its display, saving asks you to leave it there first.
+  If the K2000's own editor is open on its display, saving goes through it, pressing its buttons for you.
   Its color is green unless you choose another under Editor in Settings.
 - Drag a corner to change the size.
+
+The bar above the panel is James Whittaker's too:
+
+- **Main**, **Editor** and **Browser** switch pages. The Browser lists the programs by bank, by type of sound and by favorite,
+  with a search by name or number; a click chooses one. A type can be set for a program in the editor.
+- The name of the program that plays, with the arrows beside it for the one before and the next; the mouse wheel over it does
+  the same. A click on the name opens the Browser, a double click renames it. The star marks a favorite.
+- **Write** lights when the program has changes that are not saved, and saves them, also those made in the K2000's own editor.
+- **Channel** shows the MIDI channel; click it for a list of all 16 with their programs, or use the small arrows.
+- A notice says when what you hear may not be what is shown, for instance "Your keyboard is on 1" or "LCD is editing: click
+  to exit". Click it and it is put right.
 
 **Settings** has these choices:
 

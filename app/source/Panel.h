@@ -1,12 +1,15 @@
 #pragma once
-// The front panel, drawn 1200 x 560 as in docs/2026-12-24-panel.svg and scaled to the window.
+// The front panel, drawn 1200 x 560 as in docs/2026-12-24-panel.svg and scaled to the window, with James Whittaker's bar above it.
+#include <algorithm>
 #include <functional>
 #include <vector>
 
+#include "Browser.h"
 #include "Card.h"
 #include "Editor.h"
 #include "Processor.h"
 #include "Settings.h"
+#include "k2/buttons.h"
 
 struct PanelItem {
     const char* id;  // a name of src/k2/buttons.h, a parameter, "settings", "programInfo", or a drive
@@ -25,9 +28,17 @@ public:
     static juce::Rectangle<float> keys() { return {346, 330, 830, 190}; }
     static juce::Rectangle<float> wheel() { return {880, 62, 100, 100}; }
     std::function<void(const k2::app::PanelEvent&)> post;  // to the engine; the checks listen here
+    static constexpr float kBar = TopBar::kHeight;  // above the panel; the coordinates of the drawing start below it
+    static float bar() { return kBar; }
     SettingsPage& settingsPage() { return settings_; }
+    BrowserPage& browserPage() { return browser_; }
     EditorPage& editorPage() { return editor_; }
+    TopBar& topBar() { return top_; }
+    ChannelList& channels() { return channels_; }
     Card& card() { return card_; }
+    // The menu of the right mouse button: learn and forget, under what else there is for that control.
+    juce::PopupMenu learnMenu(const juce::String& target, const juce::String& name, juce::PopupMenu first = {});
+    void openPage(TopBar::Page);
     void timerCallback() override;
 
     void paint(juce::Graphics&) override;
@@ -37,9 +48,11 @@ public:
     void mouseUp(const juce::MouseEvent&) override;
     void mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
     // The computer's Down and Up arrows hold the panel's plus and minus: in Program mode, the next or previous program.
+    // Left and right, the digits with or without the number pad, Enter, Esc (Cancel), Backspace (CLR) are the panel's too.
+    // Letters find a program by name. On a naming page of the synth everything is typed into it; F2 goes to that page.
     bool keyPressed(const juce::KeyPress&) override;
     bool keyStateChanged(bool isKeyDown) override;
-    void focusLost(FocusChangeType) override { letGoOfArrow(); }
+    void focusLost(FocusChangeType) override { releaseTyped(); }
     bool isInterestedInFileDrag(const juce::StringArray&) override { return true; }
     void filesDropped(const juce::StringArray&, int x, int y) override;
 
@@ -47,12 +60,12 @@ private:
     // Without the keyboard this strip of the drawing is left out, and what is below it moves up.
     static constexpr float kCutTop = 310, kCutEnd = 522;
     bool cut() const { return hidden_ && !settings_.isVisible() && !editor_.isVisible(); }  // the pages need the whole height
-    float height() const { return cut() ? kHeight - (kCutEnd - kCutTop) : kHeight; }
+    float height() const { return bar() + (cut() ? kHeight - (kCutEnd - kCutTop) : kHeight); }
     void fit(int width);  // the window's shape to that
-    juce::Point<float> at(const juce::MouseEvent& e) const { return e.position / (float(getWidth()) / kWidth); }
+    juce::Point<float> at(const juce::MouseEvent& e) const { return e.position / (float(getWidth()) / kWidth) - juce::Point<float>(0, bar()); }
     juce::Point<float> uncut(juce::Point<float> p) const { return cut() && p.y >= kCutTop ? p.translated(0, kCutEnd - kCutTop) : p; }
     juce::Rectangle<float> onScreen(juce::Rectangle<float> r) const {
-        return (cut() && r.getY() >= kCutEnd ? r.translated(0, kCutTop - kCutEnd) : r) * (float(getWidth()) / kWidth);
+        return (cut() && r.getY() >= kCutEnd ? r.translated(0, kCutTop - kCutEnd) : r).translated(0, bar()) * (float(getWidth()) / kWidth);
     }
     void paintDrawing(juce::Graphics&);
     juce::Rectangle<float> handle(const PanelItem&) const;  // where the slider or wheel is now
@@ -60,21 +73,75 @@ private:
     void redraw(juce::Rectangle<float>);
     void playKey(juce::Point<float>);  // the key under the mouse, if there is one
     void release();
-    void letGoOfArrow();
     void diskMenu(const PanelItem&, k2::Drive);
     void choose(const juce::String& title, const juce::String& pattern, int flags, std::function<bool(const juce::Array<juce::File>&, juce::String&)>);
     void tell(const juce::String& text);
-    void openEditor(bool open);
-    // The program the editor has, over itself or as another number or name (James Whittaker's, without his top bar).
-    void store(int id = 0, const juce::String& name = {});
-    void saveAs(const juce::String& heading, int id);
-    juce::PopupMenu learnMenu(const juce::String& target, const juce::String& name, juce::PopupMenu menu = {});
+    std::string line(int row) const;  // of the display, as text
+
+    // All below is James Whittaker's: what the bar shows, and what it does by pressing the synth's buttons.
+    enum class Mode { Fine, Learning, Editing, OtherChannel, Setup } mode_ = Mode::Fine;
+    void watch(int channel, int program);
+    void putRight();
+    juce::String learningShown_;
+    juce::String said_;  // a word for a few seconds
+    juce::uint32 saidAt_ = 0;
+    void say(const juce::String& text);
+    int ticks_ = 0;
+
+    // What takes several buttons of the synth, pressed one by one, each time with a look at what came of it.
+    enum class Goal { None, LeaveEditor, Programs, Channel, Store, StoreOther, Number } goal_ = Goal::None;
+    int aim_ = 0;                               // the channel, or the number to save to
+    int presses_ = 0, holds_ = -1, pause_ = 0, steady_ = 0;  // how many are left, the button that is down, the rounds to wait and that it stays so
+    std::string seen_, read_;                   // the display and the channel before the last press, and a round ago
+    void go(Goal, int aim = 0);
+    void work();
+    void goToChannel(int channel);
+    void openChannels();
+
+    // Typing:
+    void tap(k2::Button);
+    bool naming() const;         // a naming page is open
+    bool typeName(const juce::KeyPress&);
+    void write(juce::juce_wchar);                // one letter of it
+    bool asksWhere() const;                      // the question where to save it is on the display
+    bool freshName_ = false, wasNaming_ = false;  // nothing typed yet: the first key replaces the old name
+
+    // Saving, from any page. What is open in the synth's own editor goes its way, by its questions; all else by SysEx (ProgramEdit.h).
+    void store(int id = 0, const juce::String& name = {});  // 0, no name: as they are
+    void saveAs(const juce::String& heading, const juce::String& name, int id);
+    void askInstead();  // the synth's questions on a card, while its display can't be seen
+    void look(int program);  // at the display, for names that the list does not have yet
+    juce::String storeName_, noteSeen_;
+    int cardOf_ = 0;            // the program that the card is about
+    bool storing_ = false;      // it has been told where to
+    int storeOf_ = 0;           // the program that played when it began
+    bool stay_ = false;         // in the synth's own editor, by its Save button instead of Exit
+    std::string titleBefore_, softBefore_;  // and where the user was there: the OS opens it anew
+    std::string edits_;         // which of the synth's own editors is open, or asks something: "EditProg", "EditKeyMap"... or none
+    bool panelChanged_ = false; // and that it has something to save
+    void seeEditor(const std::string& title);
+    bool editsProgram(const std::string& question, int program) const;
+    bool instead_ = false;      // the card stands for such a question
+    int quiet_ = 0;             // rounds until the next card: the synth is at the answer
+    std::string row_, title_;   // of the display, a look ago
+    bool sawPrograms_ = false, touched_ = false;  // it has been on a page that can change what there is
+    bool covered(juce::Point<int>) const;  // another page is over that point of the panel, or a question over all
+    bool typeFind(const juce::KeyPress&);
+    void find();                 // the programs with find_ in their name, and the first of them
+    void endFind();
+    juce::String find_;
+    std::vector<int> found_;
+    int at_ = 0;                 // in found_
+    juce::uint32 findAt_ = 0;
 
     K2Processor& processor_;
     juce::SharedResourcePointer<Lettering> letters_;
-    SettingsPage settings_;
+    TopBar top_;
+    BrowserPage browser_;
     EditorPage editor_;
+    ChannelList channels_;
     Card card_;
+    SettingsPage settings_;  // over all of it
     k2::app::Picture picture_;
     juce::Image image_;
     bool dark_ = false;  // the display: light on blue
@@ -89,13 +156,18 @@ private:
 
     // What the mouse holds:
     std::vector<int> pressed_;  // codes of the buttons drawn as pressed
+    std::vector<std::pair<int, int>> typed_;  // keys of the computer that are down, and the button of each
+    bool isDown(int code) const {
+        return std::find(pressed_.begin(), pressed_.end(), code) != pressed_.end() ||
+               std::any_of(typed_.begin(), typed_.end(), [code](const auto& k) { return k.second == code; });
+    }
+    void releaseTyped();
     int code_ = -1;             // the button's code, or the pair's
     int key_ = -1;
     juce::RangedAudioParameter* held_ = nullptr;
     float from_ = 0, fromY_ = 0;  // of a key too: what the pressure was, and where it was struck
     bool turning_ = false;
     float angle_ = 0, turned_ = 0, dial_ = 2.4f;  // the wheel: of the mouse, not yet sent, as drawn
-    int arrow_ = -1;        // the button that an arrow key holds; the scanner repeats it as long as it is down
     bool focused_ = false;  // once shown, the panel takes the keyboard
     uint32_t midiSeen_ = 0;  // processor_.midiIn() when last looked at
     int midiLit_ = 0;        // timer ticks the MIDI light stays on

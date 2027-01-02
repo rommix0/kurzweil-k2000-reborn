@@ -8,8 +8,13 @@
   change) is now found for all nine OS versions, not only v3.87C and v1.0C.
 - A program editor, James Whittaker's: the Editor button beside Keyboard opens every parameter of the program that plays,
   on three pages, with knobs, menus and drawn envelopes. Changes are heard at once and can be undone, redone or reverted;
-  Save, Save as and Rename write it to the K2000's memory over SysEx. A right click on a control offers MIDI learn. The list
-  of programs that it needs is read by a second machine only once the editor is opened.
+  Save, Save as and Rename write it to the K2000's memory over SysEx. A right click on a control offers MIDI learn. Its
+  color can be chosen in Settings.
+- James Whittaker's bar above the panel: Main, Editor and Browser pages; the program's name with next and previous, a
+  favorite star, rename and Write; the channel with a list of all 16; notices when what is heard is not what is shown, which
+  put it right with a click. The Browser finds programs by bank, type, favorite, name or number. Typing letters finds a
+  program; the computer's digits, Enter, Esc, Backspace, Left and Right work the panel's buttons. The window is 36 pixels
+  taller, and the second machine that reads the list of programs starts with it again.
 - A MIDI light under the arrow buttons blinks when MIDI comes in, from the host or a MIDI port. MIDI clock and active
   sensing, which some keyboards send all the time, leave it dark.
 - Less CPU, the same sound: the sample chip reads the 16 words around a voice's place in one plain loop when none of them wraps,
