@@ -1,5 +1,6 @@
 #pragma once
 // Tiny test registry: TEST(name) { CHECK(...); CHECK_EQ(a, b); }
+#include <chrono>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -69,12 +70,17 @@ void check_eq(const A& a, const B& b, const char* sa, const char* sb, const char
     std::printf("\n");
 }
 
-// Usage: [text | -text]...  runs the tests whose name contains one of the texts and none of the -texts.
+// Usage: [text | =name | -text]...  runs the tests whose name contains one of the texts, or is one of the =names, and
+// contains none of the -texts. --list prints the names of those tests instead; tools/run_tests.py runs them in parallel.
 inline bool wanted(const char* name, int argc, char** argv) {
     bool any = false, hit = false;
     for (int i = 1; i < argc; ++i) {
         if (argv[i][0] == '-') {
             if (std::strstr(name, argv[i] + 1)) return false;
+        } else if (argv[i][0] == '=') {
+            any = true;
+            hit = hit || !std::strcmp(name, argv[i] + 1);
+        } else if (!std::strcmp(argv[i], "--list")) {
         } else {
             any = true;
             hit = hit || std::strstr(name, argv[i]);
@@ -85,20 +91,28 @@ inline bool wanted(const char* name, int argc, char** argv) {
 
 inline int run(int argc, char** argv) {
     int passed = 0, failed = 0;
+    bool list = false;
+    for (int i = 1; i < argc; ++i) list = list || !std::strcmp(argv[i], "--list");
     for (const auto& c : registry()) {
         if (!wanted(c.name, argc, argv)) continue;
+        if (list) {
+            std::printf("%s\n", c.name);
+            continue;
+        }
         failures() = 0;
         std::printf("[ RUN  ] %s\n", c.name);
+        const auto start = std::chrono::steady_clock::now();
         c.fn();
+        const long long ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count();
         if (failures() == 0) {
             ++passed;
-            std::printf("[  OK  ] %s\n", c.name);
+            std::printf("[  OK  ] %s (%lld ms)\n", c.name, ms);
         } else {
             ++failed;
-            std::printf("[ FAIL ] %s\n", c.name);
+            std::printf("[ FAIL ] %s (%lld ms)\n", c.name, ms);
         }
     }
-    std::printf("%d passed, %d failed\n", passed, failed);
+    if (!list) std::printf("%d passed, %d failed\n", passed, failed);
     return failed == 0 ? 0 : 1;
 }
 

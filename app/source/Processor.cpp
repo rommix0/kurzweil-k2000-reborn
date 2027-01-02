@@ -701,9 +701,7 @@ void K2Processor::processBlock(juce::AudioBuffer<float>& audio, juce::MidiBuffer
     for (const auto event : in_) {
         render(std::min(event.samplePosition, frames));
         const uint8_t* d = event.data;
-        const int kind = d[0] & 0xF0;
-        const bool note = event.numBytes == 3 && kind == 0x90 && d[2];
-        if (note || (kind == 0xB0 && d[1] < 120) || kind == 0xC0 || kind == 0xE0 || d[0] == 0xF0) ++midiCount_;
+        const bool note = event.numBytes == 3 && (d[0] & 0xF0) == 0x90 && d[2];
         if (const auto action = learn_.hear(d, event.numBytes); action.mine) {
             act(action);
             continue;

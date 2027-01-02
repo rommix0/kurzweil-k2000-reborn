@@ -86,6 +86,11 @@ The last two need a saved memory file, `k2.nv`, made below. The last one plays a
 The app's tests are `k2_app_tests.exe app_` in the `build-app` folder. `speed` instead of `app_` measures the plugin (a
 minute, on a quiet computer).
 
+`python tools/run_tests.py` runs `k2_tests`, the app's tests and `k2_rt_tests` of `build-app`, each check in a process of its
+own and as many at a time as there are cores: about 5 minutes instead of 13. The slowest go first, by their times of the last
+run; the few that time themselves run alone at the end. Texts narrow it down as with the programs themselves
+(`python tools/run_tests.py fw_ app_editor`); each program also takes `=name` for one check and `--list` for the names.
+
 ### k2emu, without a window
 
 `k2emu` runs the machine from the command line; alone, it lists its options. This goes from blank memory to the program

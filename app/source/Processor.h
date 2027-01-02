@@ -69,7 +69,6 @@ public:
     float takePeak(int side) { return peaks_[size_t(side)].exchange(0); }  // of the mix, since the last call
     // The channel that the host's notes come in on: the one asked about, if it had some of late, else that of the last note. -1: none yet.
     int notesOn(int channel) const;
-    juce::uint32 midiCount() const { return midiCount_; }  // what was played or moved: no released keys, pressure or clock
     MidiLearn& learn() { return learn_; }
     juce::AudioProcessorValueTreeState& params() { return params_; }
     juce::PropertiesFile& settings() { return settings_; }
@@ -141,7 +140,7 @@ private:
     std::atomic<float>*volume_, *boost_;
     std::atomic<uint32_t> midiIn_{0};  // messages from the host or the MIDI port, clock and active sensing left out
     std::array<std::atomic<float>, 2> peaks_{};
-    std::atomic<juce::uint32> midiCount_{0}, blocks_{0};
+    std::atomic<juce::uint32> blocks_{0};
     std::array<std::atomic<juce::uint32>, 16> noteAt_{};  // when each channel had its last note, in ms; 0: never
     static constexpr int kAnswers = 64, kAnswerSize = 64;  // those wanted are short
     std::atomic<int> answersWanted_{0};
