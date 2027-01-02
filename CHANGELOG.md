@@ -21,6 +21,9 @@
 - Also James Whittaker's: a right click on the panel opens a menu, with MIDI learn for every button, slider, wheel and
   pedal, next to pressing two neighbours at once and holding a foot switch. Settings can put 7 8 9 on top of the number
   pad, as on a computer.
+- The panel's name is a logo now, K2000 with a handwritten reborn, on all four panels. On Black and Indigo the drives
+  moved up under the arrows and the Alpha Wheel, as on the racks; the keys are longer, down to the bottom, and without the
+  keyboard the window ends under the buttons.
 - A MIDI light under the arrow buttons blinks when MIDI comes in, from the host or a MIDI port. MIDI clock and active
   sensing, which some keyboards send all the time, leave it dark.
 - Less CPU, the same sound: the sample chip reads the 16 words around a voice's place in one plain loop when none of them wraps,

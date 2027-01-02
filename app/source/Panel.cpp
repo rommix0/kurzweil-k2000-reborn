@@ -33,7 +33,7 @@ constexpr PanelItem kItems[] = {
     {"hideKeyboard", 1006, 276, 74, 18}, {"settings", 1090, 276, 74, 18}, {"volume", 20, 330, 32, 20}, {"dataSlider", 66, 490, 32, 20},
     {"pitchWheel", 112, 406, 24, 28}, {"modWheel", 150, 476, 24, 28}, {"pressure", 188, 490, 32, 20}, {"controlPedal", 234, 490, 32, 20},
     {"footSwitch1", 282, 362, 44, 22}, {"footSwitch2", 282, 420, 44, 22},
-    {"floppy", 390, 530, 220, 20}, {"scsi0", 662, 530, 230, 20}, {"scsi1", 944, 530, 230, 20},
+    {"floppy", 800, 230, 192, 20}, {"scsi0", 800, 254, 192, 20}, {"scsi1", 800, 278, 192, 20},
 };
 
 constexpr Label kLabels[] = {
@@ -46,12 +46,13 @@ constexpr Label kLabels[] = {
     {"Enter", 1136, 236.5f, Main}, {"Keyboard", 1043, 289.5f, Main}, {"Settings", 1127, 289.5f, Main}, {"Volume", 36, 532, Main},
     {"Data", 82, 532, Main}, {"Pitch", 124, 532, Main}, {"Mod", 162, 532, Main}, {"Pressure", 204, 532, Main}, {"Pedal", 250, 532, Main},
     {"1", 304, 377, Bold}, {"2", 304, 435, Bold}, {"Switch", 304, 356, Main}, {"Pedals", 304, 532, Main},
-    {"Floppy", 367, 544, Main}, {"SCSI 0", 639, 544, Main}, {"SCSI 1", 921, 544, Main}, {"MIDI", 792, 196, Main},
+    {"Floppy", 772, 244, Main}, {"SCSI 0", 772, 268, Main}, {"SCSI 1", 772, 292, Main}, {"MIDI", 792, 196, Main},
 };
 
-// The green lines: left and right end of each, over the display, the arrows, the wheel and the numbers.
-constexpr float kLines[][2] = {{28, 728}, {742, 862}, {876, 992}, {1006, 1180}};
-constexpr float kLineTop = 43, kLineEnd = 246;
+// The green lines: left and right end of each, over the display, the arrows, the wheel and the numbers, and how far down it goes.
+// Those of the arrows and the wheel end above the drives.
+constexpr float kLines[][3] = {{28, 728, 246}, {742, 862, 222}, {876, 992, 222}, {1006, 1180, 246}};
+constexpr float kLineTop = 43;
 
 // What the synth is made of: the K2000's black, and the K2VX's indigo, whose wheel, sliders and buttons are black.
 struct Case {
@@ -74,9 +75,9 @@ constexpr float kPress = 8, kPressed = 80;  // from where a key was struck, down
 }  // namespace
 
 const PanelLayout& Panel::layout(Skin skin, bool flipped) {
-    static const PanelLayout reborn{std::vector<PanelItem>(std::begin(kItems), std::end(kItems)), {122, 62, 540, 144}, {346, 330, 830, 190}, {880, 62, 100, 100}, {1020, 15, 156, 17}, {792, 208}, 4,
-                                    118, 330, 510, 336, 504, 310, 522,
-                                    {122, 268, 540, 20}, {0, 50, kWidth, 250}, {20, 325, 320, 190}, {340, 525, 850, 30}};
+    static const PanelLayout reborn{std::vector<PanelItem>(std::begin(kItems), std::end(kItems)), {122, 62, 540, 144}, {346, 330, 830, 224}, {880, 62, 100, 100}, {1020, 15, 156, 17}, {792, 208}, 4,
+                                    139, 330, 510, 336, 504, 310, kHeight,
+                                    {122, 268, 540, 20}, {0, 50, kWidth, 250}, {20, 325, 320, 190}, {742, 228, 252, 74}};
     static const PanelLayout upsideDown = flippedPad(reborn);
     if (skin >= Skin::K2500) return rackLayout(skin, flipped);
     return flipped ? upsideDown : reborn;
@@ -625,14 +626,7 @@ void Panel::paint(juce::Graphics& g) {
     g.addTransform(juce::AffineTransform::scale(float(getWidth()) / kWidth).translated(0, std::round(bar() * float(getWidth()) / kWidth)));
     g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
     if (!cut()) return paintDrawing(g);
-    g.fillAll(kCases[skin_ == Skin::Indigo].back);
-    {
-        const juce::Graphics::ScopedSaveState whole(g);
-        g.reduceClipRegion(0, 0, int(kWidth), int(now().cutTop));
-        paintDrawing(g);
-    }
-    g.addTransform(juce::AffineTransform::translation(0, now().cutTop - now().cutEnd));
-    g.reduceClipRegion(336, int(now().cutEnd), int(kWidth) - 336, int(kHeight - now().cutEnd));  // the drives, without the sliders' names
+    g.reduceClipRegion(0, 0, int(kWidth), int(now().cutTop));  // the drives are up there too
     paintDrawing(g);
 }
 
@@ -645,23 +639,21 @@ void Panel::paintDrawing(juce::Graphics& g) {
     g.setColour(skin.panel);
     g.fillRoundedRectangle(9, 9, 1182, 298, 5);
     g.setColour(skin.line);
-    for (const auto [left, right] : kLines) {
+    for (const auto [left, right, end] : kLines) {
         juce::Path line, tab;
         line.startNewSubPath(left + 3, kLineTop);
         line.lineTo(right - 8, kLineTop);
         line.quadraticTo(right, kLineTop, right, kLineTop + 8);
-        line.lineTo(right, kLineEnd);
+        line.lineTo(right, end);
         g.strokePath(line, juce::PathStrokeType(1.5f));
         tab.addQuadrilateral(left + 4, kLineTop, left + 18, kLineTop, left + 14, kLineTop + 6, left, kLineTop + 6);
         g.fillPath(tab);
     }
-    g.setColour(skin.letters);
-    letters_->draw(g, "K2000", 28, 36, 24, false);
-    letters_->draw(g, "Reborn", 92, 36, 24, false);
+    letters_->logo(g, {28, 9, 213, 29}, skin.letters);
     if (os_.isNotEmpty()) {
         g.setColour(skin.second);
         g.setFont(letters_->regular(14));
-        g.drawSingleLineText("OS v" + os_, 172, 36);
+        g.drawSingleLineText("OS v" + os_, 720, 36, juce::Justification::right);  // as on the racks, over the display's right end
     }
 
     g.setColour(Colour(0xff08090a));
@@ -678,7 +670,7 @@ void Panel::paintDrawing(juce::Graphics& g) {
     if (on_ && message_.isNotEmpty()) {
         g.setColour(Colour(0xffffc060));
         g.setFont(letters_->regular(14));
-        g.drawFittedText(message_, 250, 9, 750, 32, juce::Justification::centredLeft, 2);
+        g.drawFittedText(message_, 740, 9, 270, 32, juce::Justification::centredLeft, 2);  // right of the OS, as on the racks
     }
 
     for (const auto& i : kItems) {

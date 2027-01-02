@@ -1471,7 +1471,7 @@ TEST(app_panel_keys) {
         m.down({keys.getRight() - 2, keys.getY() + 1});
         m.up();
         CHECK(m.take() == (Sent{{2, 96, 1}, {2, 96, 0}}));
-        m.down({keys.getX() + 23, keys.getY() + 59});  // the first black key
+        m.down({keys.getX() + 23, keys.getY() + 70});  // the first black key, halfway down
         m.drag({keys.getX() + 35, keys.getY() + 150});
         m.drag({keys.getX() + 36, keys.getY() + 160});
         const auto sent = m.take();
@@ -1491,7 +1491,7 @@ TEST(app_panel_keys) {
     CHECK(get(p, "pressure") == 1);
     m.up();
     CHECK(get(p, "pressure") == 0);
-    CHECK(m.take() == (Sent{{2, 36, 121}, {2, 36, 0}, {2, 38, 127}, {2, 38, 0}}));
+    CHECK(m.take() == (Sent{{2, 36, 122}, {2, 36, 0}, {2, 38, 127}, {2, 38, 0}}));
     set(p, "pressure", .25f);  // the slider's
     m.down(key);
     m.drag(key.translated(0, 80));
@@ -1695,7 +1695,7 @@ TEST(app_panel_messages) {
     Mouse m(panel);
     juce::String err;
     CHECK(p.drives().insertFiles({write(f, "x.krz", {1})}, err));
-    const auto slot = [&] { return brightness(painted(panel), juce::Rectangle<int>(60, 12).withCentre({985, 540 + int(Panel::kBar)})); };
+    const auto slot = [&] { return brightness(painted(panel), juce::Rectangle<int>(60, 12).withCentre({int(middle("scsi1").x) - 66, int(middle("scsi1").y + Panel::kBar)})); };  // where its name begins
     const float empty = slot();
     panel.timerCallback();
     CHECK(slot() != empty);
@@ -1705,7 +1705,7 @@ TEST(app_panel_messages) {
     CHECK(panel.settingsPage().isVisible());
 }
 
-TEST(app_panel_without_keyboard) {  // like the rack module: the drives move up under the buttons
+TEST(app_panel_without_keyboard) {  // like the rack module: the window ends under the buttons, with the drives
     Folder f(false);
     K2Processor p(false);
     {
@@ -1714,35 +1714,32 @@ TEST(app_panel_without_keyboard) {  // like the rack module: the drives move up 
         const auto whole = painted(panel);
         const auto press = [&](const char* id) { m.down(middle(id)); m.up(); };
         press("hideKeyboard");
-        CHECK(panel.getWidth() == 1200 && panel.getHeight() == 384);
+        CHECK(panel.getWidth() == 1200 && panel.getHeight() == 346);
         const auto image = painted(panel);
         int wrong = 0;
         const auto differs = [&](int x, int y, int from) {  // more than by the rounding of an edge
             return std::abs(image.getPixelAt(x, y).getBrightness() - whole.getPixelAt(x, from).getBrightness()) > .01f;
         };
-        for (int x = 0; x < 1200; ++x) {
-            for (int y = 0; y < 345; ++y) wrong += differs(x, y, y);
-            if (x > 340 && x < 1180)  // right of it the window has its resize corner
-                for (int y = 350; y < 384; ++y) wrong += differs(x, y, y + 212);
-        }
+        for (int x = 0; x < 1180; ++x)  // right of it the window has its resize corner
+            for (int y = 0; y < 346; ++y) wrong += differs(x, y, y);
         CHECK_EQ(wrong, 0);
         m.take();
-        m.down({350, 344});  // where a key was
+        m.down({350, 306});  // under the buttons, where the keys were
         m.up();
         CHECK(m.take().empty());
         press("enter");
         CHECK_EQ(m.take().size(), size_t(2));
         const auto slot = middle("scsi0");
-        panel.filesDropped({write(f, "disk.img", std::vector<uint8_t>(1 << 20)).getFullPathName()}, int(slot.x), int(slot.y + Panel::kBar) - 212);
+        panel.filesDropped({write(f, "disk.img", std::vector<uint8_t>(1 << 20)).getFullPathName()}, int(slot.x), int(slot.y + Panel::kBar));
         CHECK(p.drives().text(k2::Drive::Scsi0).isNotEmpty());
         press("settings");  // needs the whole height
         CHECK_EQ(panel.getHeight(), 596);
         panel.settingsPage().setVisible(false);
-        CHECK_EQ(panel.getHeight(), 384);
-        panel.setSize(900, 288);
+        CHECK_EQ(panel.getHeight(), 346);
+        panel.setSize(900, 260);
     }
     Panel again(p);
-    CHECK(again.getWidth() == 900 && again.getHeight() == 288);
+    CHECK(again.getWidth() == 900 && again.getHeight() == 260);
     Mouse m(again);
     m.down(middle("hideKeyboard"));
     m.up();
@@ -3024,7 +3021,7 @@ TEST(app_channels) {  // arrows, mouse wheel and list
         r.p.settings().setValue("hideKeyboard", true);
         Panel low(r.p);
         low.topBar().onChannels();
-        CHECK(low.channels().getHeight() == 384 && low.channels().row(15).getBottom() <= 384);
+        CHECK(low.channels().getHeight() == 346 && low.channels().row(15).getBottom() <= 346);
         bar.onChannels();
         list.keyPressed(juce::KeyPress(juce::KeyPress::escapeKey));
         CHECK(!list.isVisible());

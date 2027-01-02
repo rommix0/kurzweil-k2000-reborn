@@ -116,7 +116,7 @@ allow it: your ROM files or disks are there.
   **Number pad** in Settings can put 7 8 9 on top of the panel's pad, as on a computer; each button keeps its digit.
 - In Program mode, typing letters finds a program by name; Up and Down go through what was found, Enter or Esc ends it.
   On a naming page of the K2000, what you type goes into the name; F2 opens that page for the program that plays.
-- **Keyboard** hides the keys, sliders, wheels and pedals, and shows them again. The drives stay, under the buttons.
+- **Keyboard** hides the keys, sliders, wheels and pedals, and shows them again. The drives stay, next to the buttons.
 - The **Editor** tab in the bar above the panel opens James Whittaker's program editor on the program that plays: every parameter on three pages (Sound, Layer
   setup, Program & effects) as knobs, menus and switches, and envelopes you draw by dragging their points. Each change is
   heard at once. Undo, Redo and Revert take changes back; Save writes over the program, Save as gives it a number and name of
@@ -181,7 +181,7 @@ standalone app the old files stay as they were.
 
 ## 5. Disks and files
 
-The three drives are below the keyboard. Click one to open an image, make an empty one or eject.
+The three drives are under the arrows and the Alpha Wheel. Click one to open an image, make an empty one or eject.
 
 - **Floppy**: images of 720K and 1.44M.
 - **SCSI 0, SCSI 1**: hard disk images, CDs as `.iso` or as `.cue` with `.bin`.

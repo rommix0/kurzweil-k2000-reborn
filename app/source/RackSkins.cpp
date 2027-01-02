@@ -323,6 +323,7 @@ void drawFace(juce::Image& image, const PanelLayout& l, const Rack& rack, const 
     g.setColour(Colour(0xff46484d));
     g.fillRect(0.f, kRack - 2.5f, Panel::kWidth, 1.2f);
 
+    letters.logo(g, rack.flat ? Rectangle<float>(28, 7, 184, 25) : Rectangle<float>(28, 9, 213, 29), kWhite);  // the flat one's lines are higher
     for (const auto& [left, right, end] : rack.lines) {
         juce::Path line, tab;
         if (rack.flat) {  // a short thick one, and a thin grey frame that is open below

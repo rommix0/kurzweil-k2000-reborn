@@ -20,10 +20,18 @@ struct Lettering {  // use it through a juce::SharedResourcePointer
         line.draw(g);
     }
 
+    // The name, as logo/k2000_reborn_panel.svg draws it, in one colour, from the left of r and as high as it.
+    void logo(juce::Graphics& g, juce::Rectangle<float> r, juce::Colour colour) const {
+        const auto copy = logo_->createCopy();
+        copy->replaceColour(juce::Colours::black, colour);
+        copy->drawWithin(g, r, juce::RectanglePlacement::xLeft | juce::RectanglePlacement::yMid, 1);
+    }
+
 private:
     static juce::Typeface::Ptr load(const char* data, int size) { return juce::Typeface::createSystemTypefaceFor(data, size_t(size)); }
     static juce::Font make(const juce::Typeface::Ptr& face, float size) { return juce::Font(juce::FontOptions(face).withPointHeight(size)); }
     juce::Typeface::Ptr regular_ = load(Fonts::NimbusSansNarrowRegular_otf, Fonts::NimbusSansNarrowRegular_otfSize),
                         slanted_ = load(Fonts::NimbusSansNarrowOblique_otf, Fonts::NimbusSansNarrowOblique_otfSize),
                         bold_ = load(Fonts::NimbusSansNarrowBoldOblique_otf, Fonts::NimbusSansNarrowBoldOblique_otfSize);
+    std::unique_ptr<juce::Drawable> logo_ = juce::Drawable::createFromImageData(Fonts::k2000_reborn_panel_svg, Fonts::k2000_reborn_panel_svgSize);
 };

@@ -23,7 +23,8 @@ juce_add_plugin(K2000Reborn
   ICON_BIG "${CMAKE_CURRENT_SOURCE_DIR}/resources/icon.png")
 
 juce_add_binary_data(k2_fonts HEADER_NAME Fonts.h NAMESPACE Fonts SOURCES resources/fonts/NimbusSansNarrow-Regular.otf
-  resources/fonts/NimbusSansNarrow-Oblique.otf resources/fonts/NimbusSansNarrow-BoldOblique.otf)
+  resources/fonts/NimbusSansNarrow-Oblique.otf resources/fonts/NimbusSansNarrow-BoldOblique.otf
+  ../logo/k2000_reborn_panel.svg)  # the name on the panel: Lettering::logo
 set_target_properties(k2_fonts PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 set(K2_APP_SOURCES source/Processor.cpp source/Drives.cpp source/Panel.cpp source/RackSkins.cpp source/Patches.cpp source/ProgramEdit.cpp source/MidiLearn.cpp source/Settings.cpp

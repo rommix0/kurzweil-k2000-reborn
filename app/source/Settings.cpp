@@ -226,7 +226,7 @@ void SettingsPage::paint(juce::Graphics& g) {
                                    : "The K2000's memory and samples are saved in the DAW's project, and which disks are in the drives.", 80, 366, 15, 0xfff2eddc);
     line("On the panel: drag a held key downward to press it harder. A right click opens a menu: MIDI learn, a button together with its neighbour (arrows, Chan/Bank, plus and minus, soft 1+2, 3+4, 5+6), "
          "or a foot switch held down. The mouse wheel over the display turns the Alpha Wheel. "
-         "Disks: click a drive below the keyboard, or drop files on the window; then load on the Disk page.", 80, 390, 15, 0xfff2eddc);
+         "Disks: click a drive under the arrows, or drop files on the window; then load on the Disk page.", 80, 390, 15, 0xfff2eddc);
     line("K2000 Reborn " K2_VERSION ". Copyright (C) 2026 Anthony C. Bartman. Free software under the AGPLv3, without any warranty. "
          "Not affiliated with Kurzweil or Young Chang.", 80, 450, 14, 0xff9aa0aa);
 }
