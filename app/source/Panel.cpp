@@ -40,11 +40,7 @@ constexpr Label kLabels[] = {
     {"Chan/Bank", 59, 76, Main}, {"Edit", 59, 226, Main}, {"Exit", 695, 226, Main}, {"Program", 141, 299, Main},
     {"Setup", 209, 299, Main}, {"Q Access", 277, 299, Main}, {"Effects", 345, 299, Main},
     {"MIDI", 413, 299, Bold}, {"Master", 481, 299, Main}, {"Song", 549, 299, Main}, {"Disk", 617, 299, Main},
-    {"\xe2\x88\x92", 902, 193, Bold}, {"+", 958, 193, Bold}, {"1", 1029, 69, Bold}, {"ABC", 1029, 86, Second},
-    {"2", 1087, 69, Bold}, {"DEF", 1087, 86, Second}, {"3", 1145, 69, Bold}, {"GHI", 1145, 86, Second},
-    {"4", 1029, 109, Bold}, {"JKL", 1029, 126, Second}, {"5", 1087, 109, Bold}, {"MNO", 1087, 126, Second},
-    {"6", 1145, 109, Bold}, {"PQR", 1145, 126, Second}, {"7", 1029, 149, Bold}, {"STU", 1029, 166, Second},
-    {"8", 1087, 149, Bold}, {"VWX", 1087, 166, Second}, {"9", 1145, 149, Bold}, {"YZ", 1145, 166, Second},
+    {"\xe2\x88\x92", 902, 193, Bold}, {"+", 958, 193, Bold}, 
     {"+/\xe2\x88\x92", 1029, 189, Bold}, {"UPPER/lower", 1029, 206, Second}, {"0", 1087, 189, Bold},
     {"0-9", 1087, 206, Second}, {"CLR", 1145, 189, Bold}, {"Space", 1145, 206, Second}, {"Cancel", 1038, 236.5f, Main},
     {"Enter", 1136, 236.5f, Main}, {"Keyboard", 1043, 289.5f, Main}, {"Settings", 1127, 289.5f, Main}, {"Volume", 36, 532, Main},
@@ -77,11 +73,13 @@ constexpr float kPress = 8, kPressed = 80;  // from where a key was struck, down
 
 }  // namespace
 
-const PanelLayout& Panel::layout(Skin skin) {
+const PanelLayout& Panel::layout(Skin skin, bool flipped) {
     static const PanelLayout reborn{std::vector<PanelItem>(std::begin(kItems), std::end(kItems)), {122, 62, 540, 144}, {346, 330, 830, 190}, {880, 62, 100, 100}, {1020, 15, 156, 17}, {792, 208}, 4,
                                     118, 330, 510, 336, 504, 310, 522,
                                     {122, 268, 540, 20}, {0, 50, kWidth, 250}, {20, 325, 320, 190}, {340, 525, 850, 30}};
-    return skin >= Skin::K2500 ? rackLayout(skin) : reborn;
+    static const PanelLayout upsideDown = flippedPad(reborn);
+    if (skin >= Skin::K2500) return rackLayout(skin, flipped);
+    return flipped ? upsideDown : reborn;
 }
 
 Panel::Panel(K2Processor& p) : AudioProcessorEditor(p), processor_(p), top_(p), browser_(p), editor_(p), card_(p.patches()), settings_(p) {
@@ -176,6 +174,12 @@ void Panel::timerCallback() {
         face_ = {};
         fit(getWidth());
         resized();
+        repaint();
+    }
+    if (const bool flipped = processor_.settings().getBoolValue("flipPad"); flipped != flipped_) {
+        release();
+        flipped_ = flipped;
+        face_ = {};
         repaint();
     }
     if (turned) redraw(now().display);
@@ -575,6 +579,39 @@ juce::PopupMenu Panel::learnMenu(const juce::String& target, const juce::String&
     return menu;
 }
 
+juce::PopupMenu Panel::menuAt(juce::Point<float> p) {
+    juce::PopupMenu first;
+    juce::String target, name;
+    if (now().wheel.contains(p)) {
+        target = "dial";
+        name = "Alpha Wheel";
+    }
+    for (const auto& i : now().items) {
+        if (!i.area().expanded(3).contains(p) && !((isSlider(i) || isWheel(i)) && column(now(), i).contains(p))) continue;
+        target = targetOf(i);
+        name = nameOf(i);
+        const auto* b = button(i.id);
+        if (isSwitch(i)) {
+            auto* pedal = parameter(i.id);
+            const bool down = pedal->getValue() > .5f;
+            first.addItem(down ? "Let go" : "Hold down", [pedal, down] {
+                pedal->beginChangeGesture();
+                pedal->setValueNotifyingHost(down ? 0.f : 1.f);
+                pedal->endChangeGesture();
+            });
+        }
+        if (const int pair = b ? k2::pairCode(b->code) : -1; pair >= 0) {
+            juce::String other;
+            for (const auto& o : k2::kButtons)
+                if (o.code != b->code && k2::pairCode(o.code) == pair)
+                    for (const auto& x : now().items)
+                        if (is(x, o.name)) other = nameOf(x);
+            first.addItem("Press together with " + other, [self = SafePointer<Panel>(this), pair] { if (self) self->tap(k2::Button(pair)); });
+        }
+    }
+    return target.isEmpty() ? juce::PopupMenu() : learnMenu(target, name, first);
+}
+
 Rectangle<float> Panel::handle(const PanelItem& i) const {
     if (!isWheel(i) && !isSlider(i)) return i.area();
     const auto c = column(now(), i);
@@ -690,8 +727,14 @@ void Panel::paintDrawing(juce::Graphics& g) {
     g.setColour(midiLit_ ? Colour(0xffff4030) : Colour(0xff4a1712));  // as the mode buttons' lights
     g.fillEllipse(Rectangle<float>(8, 8).withCentre(now().midi));
     paintMeter(g);
-    for (auto l : kLabels) {
-        for (const auto& i : kItems)  // on a button it sits on its cap, and goes down with it
+    std::vector<Label> labels(std::begin(kLabels), std::end(kLabels));
+    for (const auto& i : now().items)  // 1 to 9 where they are now, each with its letters
+        if (i.id[0] >= '1' && i.id[0] <= '9' && !i.id[1]) {
+            labels.push_back({i.id, i.x + i.w / 2, i.y + 13, Bold});
+            labels.push_back({kPadLetters[i.id[0] - '1'], i.x + i.w / 2, i.y + 30, Second});
+        }
+    for (auto l : labels) {
+        for (const auto& i : now().items)  // on a button it sits on its cap, and goes down with it
             if (driveOf(i) < 0 && !isSlider(i) && !isWheel(i) && i.area().contains(l.x, l.y - 4)) {
                 const auto* b = button(i.id);
                 l.y += capShift(b ? isDown(int(b->code)) : isSwitch(i) && parameter(i.id)->getValue() > .5f);
@@ -718,6 +761,16 @@ void Panel::paintDrawing(juce::Graphics& g) {
     disc(dimple.reduced(1.2f), skin.hollow, skin.hollowEnd);  // with the light from above
 
     paintKeys(g, now(), key_);
+    paintLearning(g);
+}
+
+void Panel::paintLearning(juce::Graphics& g) {
+    if (const auto& target = processor_.learn().learning(); target.isNotEmpty()) {
+        g.setColour(Colour(0xffffc83c));
+        if (target == "dial") g.drawEllipse(now().wheel.expanded(3), 2);
+        for (const auto& i : now().items)
+            if (targetOf(i) == target) is(i, "volume") && rack() ? g.drawEllipse(i.area().expanded(3), 2) : g.drawRoundedRectangle((isSlider(i) || isWheel(i) ? handle(i) : i.area()).expanded(2.5f), 5, 2);
+    }
 }
 
 void Panel::resized() {
@@ -766,14 +819,17 @@ void Panel::mouseDown(const juce::MouseEvent& e) {
     freshName_ = false;  // the cursor may go elsewhere
     grabKeyboardFocus();
     const auto p = uncut(at(e));
-    const bool right = e.mods.isPopupMenu();
-    if (now().wheel.contains(p) && !right) {
+    if (e.mods.isPopupMenu()) {
+        if (auto menu = menuAt(p); menu.getNumItems()) menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(this).withTargetScreenArea(juce::Rectangle<int>(e.getScreenX(), e.getScreenY(), 1, 1)).withDeletionCheck(*this));
+        return;
+    }
+    if (now().wheel.contains(p)) {
         turning_ = true;
         angle_ = now().wheel.getCentre().getAngleToPoint(p);
         turned_ = 0;
         return;
     }
-    if (now().keys.contains(p) && !right) {
+    if (now().keys.contains(p)) {
         fromY_ = p.y;
         return playKey(p);
     }
@@ -791,20 +847,12 @@ void Panel::mouseDown(const juce::MouseEvent& e) {
     } else if (const int d = driveOf(*hit); d >= 0) {
         diskMenu(*hit, k2::Drive(d));
     } else if (const auto* b = button(hit->id)) {
-        const int pair = k2::pairCode(b->code);
-        if (right && pair < 0) return;
-        code_ = right ? pair : int(b->code);
-        for (const auto& other : k2::kButtons)
-            if (other.code == b->code || (right && k2::pairCode(other.code) == pair)) pressed_.push_back(int(other.code));
+        code_ = int(b->code);
+        pressed_.push_back(code_);
         post({k2::app::PanelEvent::Button, uint8_t(code_), 1});
         redraw(now().buttons);
     } else if (auto* parameterHit = parameter(hit->id)) {
         parameterHit->beginChangeGesture();
-        if (isSwitch(*hit) && right) {  // stays as it is
-            parameterHit->setValueNotifyingHost(parameterHit->getValue() > .5f ? 0.f : 1.f);
-            parameterHit->endChangeGesture();
-            return;
-        }
         held_ = parameterHit;
         if (isSwitch(*hit)) held_->setValueNotifyingHost(1);
         from_ = held_->getValue();

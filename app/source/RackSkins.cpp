@@ -401,7 +401,7 @@ void drawFace(juce::Image& image, const PanelLayout& l, const Rack& rack, const 
 
 }  // namespace
 
-const PanelLayout& panel_parts::rackLayout(Skin skin) {
+const PanelLayout& panel_parts::rackLayout(Skin skin, bool flipped) {
     static const PanelLayout k2500{
         {{"chan+", 28, 85, 40, 21}, {"chan-", 28, 131, 40, 21}, {"edit", 40, 219, 40, 21}, {"exit", 578, 219, 40, 21},
          {"soft1", 133.5f, 219, 40, 21}, {"soft2", 208.5f, 219, 40, 21}, {"soft3", 283.5f, 219, 40, 21},
@@ -440,6 +440,8 @@ const PanelLayout& panel_parts::rackLayout(Skin skin) {
         {122, 66, 450, 120}, {346, 368, 830, 176}, {821, 60, 118, 118}, {1016, 11, 156, 17}, {718, 238}, 4,
         109, 368, 526, 372, 522, kRack, Panel::kHeight,
         {80, 255, 530, 40}, {0, 50, Panel::kWidth, 290}, {20, 360, 320, 176}, kK2000.drive};
+    static const PanelLayout upsideDown[] = {flippedPad(k2500), flippedPad(k2000)};
+    if (flipped) return upsideDown[skin == Skin::K2000];
     return skin == Skin::K2000 ? k2000 : k2500;
 }
 
@@ -581,6 +583,7 @@ void Panel::paintRack(Graphics& g) {
     if (midiLit_) paintMidiLight(g);
 
     paintMeter(g);
+    paintLearning(g);
 
     const float across = float(dimple_.getWidth()) * kWidth / float(width);
     g.drawImage(dimple_, Rectangle<float>(across, across).withCentre(l.wheel.getCentre().getPointOnCircumference(rack.dimpleAt, dial_)));

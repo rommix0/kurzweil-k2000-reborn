@@ -15,9 +15,28 @@ inline const k2::ButtonName* button(const char* id) {
 
 inline bool is(const PanelItem& i, const char* id) { return !std::strcmp(i.id, id); }
 inline int driveOf(const PanelItem& i) { return is(i, "floppy") ? 0 : is(i, "scsi0") ? 1 : is(i, "scsi1") ? 2 : -1; }
+// What MIDI learn calls it; empty: not for a controller.
+inline juce::String targetOf(const PanelItem& i) {
+    if (const auto* b = button(i.id)) return "button:" + juce::String(int(b->code));
+    for (const char* id : MidiLearn::kParameters)
+        if (is(i, id)) return id;
+    return {};
+}
 inline bool isWheel(const PanelItem& i) { return is(i, "pitchWheel") || is(i, "modWheel"); }
 inline bool isSwitch(const PanelItem& i) { return is(i, "footSwitch1") || is(i, "footSwitch2"); }
 inline bool isSlider(const PanelItem& i) { return is(i, "volume") || is(i, "dataSlider") || is(i, "pressure") || is(i, "controlPedal"); }
+
+inline juce::String nameOf(const PanelItem& i) {  // for the learn menu
+    static constexpr const char* names[][2] = {
+        {"chan+", "Chan/Bank up"}, {"chan-", "Chan/Bank down"}, {"quickaccess", "Q Access"}, {"midi", "MIDI"}, {"plusminus", "+/-"}, {"clear", "CLR"}, {"minus", "Minus"},
+        {"up", "Arrow up"}, {"down", "Arrow down"}, {"left", "Arrow left"}, {"right", "Arrow right"}, {"soft1", "Soft button 1"}, {"soft2", "Soft button 2"},
+        {"soft3", "Soft button 3"}, {"soft4", "Soft button 4"}, {"soft5", "Soft button 5"}, {"soft6", "Soft button 6"}, {"dataSlider", "Data slider"}, {"pitchWheel", "Pitch wheel"},
+        {"modWheel", "Mod wheel"}, {"controlPedal", "Pedal"}, {"footSwitch1", "Switch pedal 1"}, {"footSwitch2", "Switch pedal 2"}};
+    for (const auto& [id, name] : names)
+        if (is(i, id)) return name;
+    const juce::String id(i.id);
+    return id.substring(0, 1).toUpperCase() + id.substring(1);
+}
 
 inline const PanelItem* itemAt(const PanelLayout& l, juce::Point<float> p) {
     for (const auto& i : l.items)
@@ -101,6 +120,13 @@ inline Look displayLook(Screen s) {
 
 inline constexpr const char* kPadLetters[] = {"ABC", "DEF", "GHI", "JKL", "MNO", "PQR", "STU", "VWX", "YZ"};  // of 1 to 9
 
-const PanelLayout& rackLayout(Skin);  // RackSkins.cpp
+inline PanelLayout flippedPad(PanelLayout l) {  // 7 8 9 in the place of 1 2 3, and the other way round
+    const float between = itemOf(l, "7").y - itemOf(l, "1").y;
+    for (auto& i : l.items)
+        if (const char c = i.id[0]; !i.id[1] && ((c >= '1' && c <= '3') || (c >= '7' && c <= '9'))) i.y += c <= '3' ? between : -between;
+    return l;
+}
+
+const PanelLayout& rackLayout(Skin, bool flipped);  // RackSkins.cpp
 
 }  // namespace panel_parts

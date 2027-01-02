@@ -103,14 +103,17 @@ allow it: your ROM files or disks are there.
 - Click buttons, drag sliders and wheels. Keys play louder toward their lower end.
 - Drag a held key downward to press it harder (aftertouch), or use the **Pressure** slider. Some programs need it: 129
   PressForThunder! only rumbles when pressed. Your keyboard's aftertouch works too.
-- A right click presses a button together with its neighbour, as two fingers do on the real one: arrows, Chan/Bank, plus
-  and minus, soft buttons 1+2, 3+4, 5+6. On a foot switch it holds the pedal.
+- A right click opens a menu. On a button it offers to press it together with its neighbour, as two fingers do on the
+  real one: arrows, Chan/Bank, plus and minus, soft buttons 1+2, 3+4, 5+6. On a foot switch it holds the pedal down or
+  lets it go. On any button, slider, wheel or pedal it offers MIDI learn: move a knob or press a button of your controller,
+  and it works that control from then on. A yellow ring shows what waits; Esc stops it. Forget MIDI undoes it.
 - Hold an arrow, Chan/Bank, plus or minus and it repeats.
 - On a Mac, Control and a click is a right click too.
 - The mouse wheel over the display or the big wheel turns the Alpha Wheel: down for the next program, up for the one before.
 - The computer's Down and Up arrow keys are the plus and minus buttons: in Program mode the next and the previous program.
   Held, they repeat as the real buttons do. Click the panel first if the keys go elsewhere; a DAW may keep them for itself.
   Left and Right, the digits (with or without the number pad), Enter, Esc (Cancel) and Backspace (CLR) are the panel's too.
+  **Number pad** in Settings can put 7 8 9 on top of the panel's pad, as on a computer; each button keeps its digit.
 - In Program mode, typing letters finds a program by name; Up and Down go through what was found, Enter or Esc ends it.
   On a naming page of the K2000, what you type goes into the name; F2 opens that page for the program that plays.
 - **Keyboard** hides the keys, sliders, wheels and pedals, and shows them again. The drives stay, under the buttons.

@@ -35,7 +35,7 @@ public:
     explicit Panel(K2Processor&);
     ~Panel() override;
 
-    static const PanelLayout& layout(Skin = Skin::Black);
+    static const PanelLayout& layout(Skin = Skin::Black, bool flipped = false);  // flipped: 7 8 9 on top, as on a computer
     static const std::vector<PanelItem>& items() { return layout().items; }
     static juce::Rectangle<float> display() { return layout().display; }
     static juce::Rectangle<float> keys() { return layout().keys; }
@@ -51,6 +51,7 @@ public:
     Card& card() { return card_; }
     // The menu of the right mouse button: learn and forget, under what else there is for that control.
     juce::PopupMenu learnMenu(const juce::String& target, const juce::String& name, juce::PopupMenu first = {});
+    juce::PopupMenu menuAt(juce::Point<float>);  // of the control there, in the drawing; empty: none
     void openPage(TopBar::Page);
     void timerCallback() override;
 
@@ -72,7 +73,7 @@ public:
     void filesDropped(const juce::StringArray&, int x, int y) override;
 
 private:
-    const PanelLayout& now() const { return layout(skin_); }
+    const PanelLayout& now() const { return layout(skin_, flipped_); }
     // Without the keyboard a strip of the drawing is left out. It is as high in all drawings, so the window is the same.
     bool cut() const { return hidden_ && !settings_.isVisible() && !editor_.isVisible(); }  // the pages need the whole height
     float height() const { return bar() + (cut() ? kHeight - (now().cutEnd - now().cutTop) : kHeight); }
@@ -87,6 +88,7 @@ private:
     void paintRack(juce::Graphics&);      // RackSkins.cpp, as all down to updateLights
     void paintMeter(juce::Graphics&);
     void paintMidiLight(juce::Graphics&);
+    void paintLearning(juce::Graphics&);  // round the control that waits for a controller
     static float dialAtFirst(Skin);
     void paintDrives(juce::Graphics&);    // the three boxes in the floppy drive's case
     void point(int drive);                // the mouse is over it; -1: none
@@ -170,6 +172,7 @@ private:
     juce::Image image_;
     Screen screen_ = Screen::Light;
     Skin skin_ = Skin::Black;
+    bool flipped_ = false;   // the number pad
     juce::Image face_;       // of a rack, all that never changes, in the window's size
     juce::Image dimple_;     // and the wheel's, which goes round but is lit from above all the same
     int over_ = -1;          // the drive under the mouse

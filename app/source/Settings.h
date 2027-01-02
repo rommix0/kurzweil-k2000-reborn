@@ -46,6 +46,7 @@ private:
     std::array<juce::TextButton, 4> looks_;    // of the display: as Screen
     std::array<juce::TextButton, 4> colours_;  // of the case: as Skin
     std::array<juce::TextButton, 6> accents_;  // the editor's colour: kAccents
+    std::array<juce::TextButton, 2> pads_;     // 1 2 3 on top, or 7 8 9
     std::array<juce::TextButton, 4> boosts_;  // as the parameter's choices
     std::unique_ptr<juce::FileChooser> chooser_;
     juce::String error_;

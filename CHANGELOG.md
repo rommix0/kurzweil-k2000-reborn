@@ -18,6 +18,9 @@
 - James Whittaker's two rack panels, Rack and Flat rack, next to Black and Indigo in Settings, without their names; the
   display has four colors of its own. Every panel has a level meter at the top right, and its buttons are key caps that
   go down when pressed.
+- Also James Whittaker's: a right click on the panel opens a menu, with MIDI learn for every button, slider, wheel and
+  pedal, next to pressing two neighbours at once and holding a foot switch. Settings can put 7 8 9 on top of the number
+  pad, as on a computer.
 - A MIDI light under the arrow buttons blinks when MIDI comes in, from the host or a MIDI port. MIDI clock and active
   sensing, which some keyboards send all the time, leave it dark.
 - Less CPU, the same sound: the sample chip reads the 16 words around a voice's place in one plain loop when none of them wraps,

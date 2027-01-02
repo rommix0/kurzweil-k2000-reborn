@@ -1293,7 +1293,37 @@ TEST(app_lettering) {
     CHECK(letters->bold(13).getTypefacePtr() != letters->slanted(13).getTypefacePtr());
 }
 
-TEST(app_panel_pairs) {
+// Chooses from the menu of the right mouse button over something, whose entry begins so (James Whittaker's).
+bool pick(Panel& panel, juce::Point<float> p, const juce::String& entry) {
+    const auto menu = panel.menuAt(p);
+    for (juce::PopupMenu::MenuItemIterator i(menu); i.next();)
+        if (const auto& item = i.getItem(); item.text.startsWith(entry) && item.isEnabled && item.action) return item.action(), true;
+    return false;
+}
+
+TEST(app_panel_pairs) {  // two neighbours at once, from the menu, in every skin
+    Folder f(false);
+    K2Processor p(false);
+    for (const char* name : {"black", "k2500", "k2000"}) {
+        p.settings().setValue("skin", name);
+        Panel panel(p);
+        Mouse m(panel);
+        const auto at = [&](const char* id) {
+            for (const auto& i : Panel::layout(skinOf(p.settings())).items)
+                if (std::string(i.id) == id) return i.area().getCentre();
+            return juce::Point<float>();
+        };
+        for (const char* id : {"soft1", "soft2"}) {
+            CHECK(pick(panel, at(id), "Press together with Soft button"));
+            CHECK(m.take() == (Sent{{0, 0x28, 1}, {0, 0x28, 0}}));
+        }
+        CHECK(!pick(panel, at("enter"), "Press together") && pick(panel, at("enter"), "MIDI learn") && p.learn().learning() == "button:" + juce::String(int(k2::Button::Enter)));
+        p.learn().stop();
+        CHECK(panel.menuAt(at("settings")).getNumItems() == 0 && m.take().empty());
+    }
+}
+
+TEST(app_panel_press) {
     Folder f(false);
     K2Processor p(false);
     Panel panel(p);
@@ -1303,16 +1333,19 @@ TEST(app_panel_pairs) {
         return brightness(painted(panel), r);
     };
     const float rest = look("soft2");
-    for (const char* id : {"soft1", "soft2"}) {
-        m.down(middle(id), true);
-        CHECK(look("soft1") < rest - .05f && look("soft2") < rest - .05f && look("soft3") > rest - .05f);
-        m.up();
-        CHECK(m.take() == (Sent{{0, 0x28, 1}, {0, 0x28, 0}}));
-        CHECK(look("soft1") > rest - .05f);
-    }
-    m.down(middle("enter"), true);
+    m.down(middle("soft1"));
+    CHECK(look("soft1") < rest - .05f && look("soft2") > rest - .05f);
+    m.up();
+    CHECK(m.take() == (Sent{{0, int(k2::Button::Soft1), 1}, {0, int(k2::Button::Soft1), 0}}));
+    CHECK(look("soft1") > rest - .05f);
+    m.down(middle("enter"), true);  // the menu, which presses nothing
     m.up();
     CHECK(m.take().empty());
+    const auto ring = juce::Rectangle<int>(20, 2).withCentre(middle("enter").toInt()).translated(0, int(Panel::kBar) - 12);  // above the cap
+    const float bare = brightness(painted(panel), ring);
+    p.learn().learn("button:" + juce::String(int(k2::Button::Enter)));
+    CHECK(brightness(painted(panel), ring) > bare + .1f);
+    p.learn().stop();
 }
 
 TEST(app_panel_controls) {
@@ -1350,11 +1383,9 @@ TEST(app_panel_controls) {
     CHECK(get(p, "footSwitch1") == 1);
     m.up();
     CHECK(get(p, "footSwitch1") == 0);
-    m.down(middle("footSwitch2"), true);  // held
-    m.up();
+    CHECK(pick(panel, middle("footSwitch2"), "Hold down"));
     CHECK(get(p, "footSwitch2") == 1);
-    m.down(middle("footSwitch2"));
-    m.up();
+    CHECK(pick(panel, middle("footSwitch2"), "Let go"));
     CHECK(get(p, "footSwitch2") == 0 && gestures.begun == gestures.ended && m.take().empty());
 
     const auto centre = Panel::wheel().getCentre();
@@ -2672,7 +2703,9 @@ TEST(app_panel_computer_keys) {  // arrows, digits and the rest work the panel; 
         {Key::upKey, k2::Button::Minus}, {Key::downKey, k2::Button::Plus}, {Key::leftKey, k2::Button::Left}, {Key::rightKey, k2::Button::Right},
         {Key::numberPad0, k2::Button::Digit0}, {Key::numberPad7, k2::Button::Digit7}, {'3', k2::Button::Digit3}, {Key::returnKey, k2::Button::Enter},
         {Key::escapeKey, k2::Button::Cancel}, {Key::backspaceKey, k2::Button::Clear}, {Key::numberPadAdd, k2::Button::Plus}, {Key::numberPadSubtract, k2::Button::Minus}};
-    {  // ponytail: James checks the flipped number pad here too; that comes in step 4
+    for (bool flipped : {false, true}) {  // what a key means does not change with the drawing
+        p.settings().setValue("flipPad", flipped);
+        panel.timerCallback();
         for (const auto& k : keys) {
             CHECK(panel.keyPressed(Key(k.key)) && panel.keyPressed(Key(k.key)));  // the second: the computer's repeat
             CHECK(m.take() == (Sent{{0, int(k.button), 1}}));
@@ -2686,6 +2719,42 @@ TEST(app_panel_computer_keys) {  // arrows, digits and the rest work the panel; 
     CHECK(!panel.keyPressed(Key(Key::spaceKey)) && !panel.keyPressed(Key('s')) && !panel.keyPressed(Key('3', juce::ModifierKeys::ctrlModifier, 0)));
     panel.settingsPage().open();
     CHECK(!panel.keyPressed(Key(Key::upKey)) && m.take().empty());
+}
+
+TEST(app_panel_flip) {  // James Whittaker's: chosen on the settings page, for every skin
+    Folder f(false);
+    K2Processor p(false);
+    Panel panel(p);
+    Mouse m(panel);
+    const auto click = [&](const char* text) {
+        for (auto* c : panel.settingsPage().getChildren())
+            if (auto* b = dynamic_cast<juce::TextButton*>(c); b && b->getButtonText() == text) return b->onClick(), panel.timerCallback(), true;
+        return false;
+    };
+    const struct { Skin skin; const char* name; } skins[] = {{Skin::Black, "Black"}, {Skin::Indigo, "Indigo"}, {Skin::K2500, "Rack"}, {Skin::K2000, "Flat rack"}};
+    for (const auto& k : skins) {
+        CHECK(click(k.name));
+        const auto at = [&](const char* id, bool flipped) {
+            for (const auto& i : Panel::layout(k.skin, flipped).items)
+                if (std::string(i.id) == id) return i.area().getCentre();
+            return juce::Point<float>();
+        };
+        const auto seven = at("7", false);
+        CHECK(seven == at("1", true) && at("1", false) == at("7", true) && at("5", false) == at("5", true) && at("0", false) == at("0", true));
+        const auto press = [&] {
+            m.down(seven);
+            m.up();
+            return m.take()[0][1];
+        };
+        const auto sign = juce::Rectangle<float>(36, 18).withCentre(seven.translated(0, Panel::kBar)).toNearestInt();
+        const auto before = brightness(painted(panel), sign);
+        CHECK(press() == 7);
+        CHECK(click("7 8 9 on top") && press() == 1 && brightness(painted(panel), sign) != before);
+        juce::MemoryOutputStream png;  // to look at
+        juce::PNGImageFormat().writeImageToStream(painted(panel), png);
+        juce::File::getCurrentWorkingDirectory().getChildFile("build-app/panels/flipped-" + juce::String(int(k.skin)) + ".png").replaceWithData(png.getData(), png.getDataSize());
+        CHECK(click("1 2 3 on top") && press() == 7 && brightness(painted(panel), sign) == before);
+    }
 }
 
 // A panel in Original with a running synth, and its timer.

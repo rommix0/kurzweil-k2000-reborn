@@ -83,6 +83,14 @@ SettingsPage::SettingsPage(K2Processor& p) : processor_(p) {
             repaint();
         };
     }
+    for (size_t i = 0; i < pads_.size(); ++i) {
+        pads_[i].setButtonText(i ? "7 8 9 on top" : "1 2 3 on top");
+        pads_[i].onClick = [this, i] {
+            processor_.reloadSettings();
+            processor_.settings().setValue("flipPad", i > 0);
+            showChoices();
+        };
+    }
     auto* boost = processor_.params().getParameter("boost");
     for (size_t i = 0; i < boosts_.size(); ++i) {
         boosts_[i].setButtonText(boost->getAllValueStrings()[int(i)]);
@@ -101,6 +109,7 @@ SettingsPage::SettingsPage(K2Processor& p) : processor_(p) {
     };
     add(looks_);
     add(colours_);
+    add(pads_);
     add(boosts_);
     accent() = juce::Colour::fromString(processor_.settings().getValue("editorColour", "ff00ff6e"));
     for (size_t i = 0; i < accents_.size(); ++i) {
@@ -123,6 +132,7 @@ SettingsPage::~SettingsPage() { setLookAndFeel(nullptr); }
 void SettingsPage::showChoices() {
     for (size_t i = 0; i < looks_.size(); ++i) looks_[i].setToggleState(screenOf(processor_.settings()) == Screen(i), juce::dontSendNotification);
     for (size_t i = 0; i < colours_.size(); ++i) colours_[i].setToggleState(skinOf(processor_.settings()) == Skin(i), juce::dontSendNotification);
+    for (size_t i = 0; i < pads_.size(); ++i) pads_[i].setToggleState(processor_.settings().getBoolValue("flipPad") == (i > 0), juce::dontSendNotification);
     const auto* boost = processor_.params().getRawParameterValue("boost");
     for (size_t i = 0; i < accents_.size(); ++i) accents_[i].setToggleState(accent() == juce::Colour(kAccents[i]), juce::dontSendNotification);
     for (size_t i = 0; i < boosts_.size(); ++i) boosts_[i].setToggleState(juce::roundToInt(boost->load()) == int(i), juce::dontSendNotification);
@@ -176,6 +186,7 @@ void SettingsPage::resized() {
     for (size_t i = 0; i < looks_.size(); ++i) looks_[i].setBounds(740 + 95 * int(i), 210, 85, 32);
     for (size_t i = 0; i < boosts_.size(); ++i) boosts_[i].setBounds(740 + 95 * int(i), 255, 85, 32);
     for (size_t i = 0; i < colours_.size(); ++i) colours_[i].setBounds(740 + 95 * int(i), 318, 85, 32);
+    for (size_t i = 0; i < pads_.size(); ++i) pads_[i].setBounds(770 + 115 * int(i), 490, 105, 32);
     for (size_t i = 0; i < accents_.size(); ++i) accents_[i].setBounds(160 + 50 * int(i), 490, 40, 32);
     restart_.setBounds(80, 288, 220, 32);
     erase_.setBounds(80, 326, 220, 32);
@@ -210,10 +221,11 @@ void SettingsPage::paint(juce::Graphics& g) {
     line("Color", 660, 327, 15, 0xfff2eddc);
     line("Editor", 80, 497, 15, 0xfff2eddc);
     line("Its color.", 465, 497, 15, 0xfff2eddc);
+    line("Number pad", 660, 497, 15, 0xfff2eddc);
     line(processor_.isStandalone() ? "Audio and MIDI devices: the Options button at the top of the window. The memory is saved every minute and on closing."
                                    : "The K2000's memory and samples are saved in the DAW's project, and which disks are in the drives.", 80, 366, 15, 0xfff2eddc);
-    line("On the panel: drag a held key downward to press it harder. A right click presses a button together with its neighbour (arrows, Chan/Bank, plus and minus, soft 1+2, 3+4, 5+6), "
-         "or holds a foot switch. The mouse wheel over the display turns the Alpha Wheel. "
+    line("On the panel: drag a held key downward to press it harder. A right click opens a menu: MIDI learn, a button together with its neighbour (arrows, Chan/Bank, plus and minus, soft 1+2, 3+4, 5+6), "
+         "or a foot switch held down. The mouse wheel over the display turns the Alpha Wheel. "
          "Disks: click a drive below the keyboard, or drop files on the window; then load on the Disk page.", 80, 390, 15, 0xfff2eddc);
     line("K2000 Reborn " K2_VERSION ". Copyright (C) 2026 Anthony C. Bartman. Free software under the AGPLv3, without any warranty. "
          "Not affiliated with Kurzweil or Young Chang.", 80, 450, 14, 0xff9aa0aa);
