@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- From James Whittaker's fork, the parts under the interface, nothing visible yet: a second, silent machine that reads the
+  names and data of programs, keymaps and effects over SysEx; each program parameter's place and range; editing and saving
+  by SysEx with undo; MIDI learn. What they read from the OS's RAM (the chosen channel, its program, whether its editor has a
+  change) is now found for all nine OS versions, not only v3.87C and v1.0C.
 - A program view, read only: the Prog Info button beside Keyboard shows the program selected on the Program page, with its
   effect, and for each layer the keys, the velocities, the keymap, the pitch, the algorithm with its DSP functions, and the
   output, the amp envelope, and the ASRs, LFOs, FUNs and envelopes the layer uses, with what each one drives. The app asks the K2000's OS for the program over SysEx, as an editor on a real K2000 would, and asks again a second

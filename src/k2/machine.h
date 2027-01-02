@@ -57,6 +57,7 @@ public:
     std::string screen() const;  // 8 lines of 40 characters
     // Battery RAM: 256 KB, then the effects unit's 8 KB, then the 768 KB of the P/RAM option if anything is in it.
     std::vector<uint8_t> ram() const;
+    uint8_t ramByte(size_t at) const { return at < ram_.size() ? ram_[at] : 0; }  // of the first 256 KB
     bool setRam(const std::vector<uint8_t>& ram);  // false, and nothing changes, on a wrong size
     static constexpr size_t kSampleWords = 32u << 20;
     // Sample RAM, 64 MB, without the empty end. Kept at power-on. The OS drops samples it finds gone when it starts, so what was

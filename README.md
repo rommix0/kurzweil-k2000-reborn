@@ -97,9 +97,17 @@ And this plays the vibes program into a file:
 
     build-msvc\Release\k2emu.exe --ram-in k2.nv --run 3000 --midi C054 --run 1000 --wav vibes.wav --midi 903C64 --run 2000 --midi 803C40 --run 3000
 
+## Credits
+
+James Whittaker wrote the program library, the SysEx editing with undo, the program list and MIDI learn
+(`src/app/library.*`, `program.*`, `sysex.h`; `app/source/Patches.*`, `ProgramEdit.*`, `MidiLearn.*`), and the editor,
+browser and skins that are still to come in from his fork.
+
 ## Licence
 
 [AGPLv3](LICENSE). The panel's lettering is Nimbus Sans Narrow, copyright (URW)++ Design & Development, AGPLv3 with a font
 exception.
+The names, places and ranges of the program parameters (`src/app/program_tables.inc`) come from
+[KurzFiler](https://github.com/leonardolopezchavira/kurzfiler), GPLv3 or later.
 
 Not affiliated with Kurzweil or Young Chang. Their names are used only to say what is emulated.

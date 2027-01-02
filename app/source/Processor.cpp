@@ -107,6 +107,25 @@ juce::String missingText(const std::map<juce::String, Bytes>& found) {
     return text.joinIntoString("; and ");
 }
 
+k2::Roms setOf(const std::map<juce::String, Bytes>& found, const juce::String& os) {
+    k2::Roms roms;
+    for (const auto& [name, data] : found)
+        if (auto* slot = k2::app::romSlot(roms, name.toStdString(), os.toStdString())) *slot = data;
+    roms.janis = os.containsChar('J');  // the J versions
+    if (os == "1.0C") {  // needs none, but takes the first pair that it can read: it finds nothing in the 512 KB ones
+        roms.setupHi = roms.setupLo = {};
+        for (const char* setup : {"su1", "su3", "su", "su6"}) {
+            const auto hi = found.find(setup + juce::String("_hi")), lo = found.find(setup + juce::String("_lo"));
+            if (hi == found.end() || lo == found.end() || hi->second.size() == 0x80000) continue;
+            roms.setupHi = hi->second;
+            roms.setupLo = lo->second;
+            break;
+        }
+    }
+    k2::app::emptySockets(roms);
+    return roms;
+}
+
 bool goodRam(const Bytes& ram) { return ram.size() == 0x42000 || ram.size() == 0x102000; }  // without and with the P/RAM option
 
 juce::String pack(const void* data, size_t size, int level) {
@@ -378,6 +397,77 @@ juce::String K2Processor::addForOther() {
     return addForOther_;
 }
 
+bool K2Processor::snapshot(juce::String& os, std::vector<uint8_t>& ram) {
+    const std::lock_guard<std::recursive_mutex> lock(stateLock_);
+    if (!engine_ || working_) return false;
+    os = os_;
+    ram = current(false).ram;
+    return true;
+}
+
+std::vector<uint8_t> K2Processor::factoryMemory(const juce::String& os) {
+    const std::lock_guard<std::recursive_mutex> lock(stateLock_);
+    return factoryRam(os);
+}
+
+bool K2Processor::ask(const std::vector<uint8_t>& message, int answers) {
+    bool good = false;
+    withEngine([&](k2::app::Engine& e) {
+        const juce::ScopedLock callback(getCallbackLock());
+        good = e.midi(message.data(), int(message.size()));
+        if (good) answersWanted_ += answers;
+    });
+    return good;
+}
+
+bool K2Processor::takeAnswer(std::vector<uint8_t>& message) {
+    const auto place = answers_.read(1);
+    if (!place.blockSize1) return false;
+    const auto& bytes = answerBytes_[size_t(place.startIndex1)];
+    message.assign(bytes.begin(), bytes.begin() + answerSizes_[size_t(place.startIndex1)]);
+    return true;
+}
+
+bool K2Processor::romsOf(const juce::String& os, k2::Roms& roms) {
+    const auto found = findRoms(romFolder());
+    if (!missingFor(found, os).isEmpty()) return false;
+    roms = setOf(found, os);
+    return true;
+}
+
+// What a learned controller does, at once: in step with the audio, whether the window is open or not.
+void K2Processor::act(const MidiLearn::Action& a) {
+    auto& panel = engine_->machine().scanner;
+    if (a.kind == MidiLearn::Dial) {
+        panel.wheel(a.value);
+    } else if (a.kind == MidiLearn::Button) {
+        auto* tap = &taps_[0];
+        for (auto& t : taps_)
+            if (t.code == a.code || (tap->code >= 0 && tap->code != a.code && t.code < 0)) tap = &t;
+        if (tap->code >= 0) panel.button(uint8_t(tap->code), false);
+        panel.button(uint8_t(a.code), true);
+        *tap = {a.code, int(rate_ * .05)};
+    } else if (a.kind == MidiLearn::Parameter) {
+        const juce::String id = MidiLearn::kParameters[a.code];
+        float v = float(a.value) / 127;
+        if (id == "pitchWheel") v = a.value <= 64 ? float(a.value) / 128 : .5f + float(a.value - 64) / 126;  // 64 is its middle
+        if (id.startsWith("footSwitch")) v = a.value >= 64 ? 1.f : 0.f;
+        params_.getParameter(id)->setValueNotifyingHost(v);
+    }
+}
+
+int K2Processor::notesOn(int channel) const {
+    int last = -1;
+    juce::uint32 at = 0;
+    for (int c = 0; c < 16; ++c)
+        if (const juce::uint32 t = noteAt_[size_t(c)]; t > at) {
+            at = t;
+            last = c;
+        }
+    const juce::uint32 here = noteAt_[size_t(channel & 15)];
+    return here && at - here < 10000 ? channel : last;
+}
+
 void K2Processor::setOs(const juce::String& os) {
     const std::lock_guard<std::recursive_mutex> lock(stateLock_);
     if (!engine_ || working_ || os == os_ || !haveRoms(os)) return;
@@ -473,21 +563,7 @@ void K2Processor::start(Memory memory) {
     }
     const juce::String os = there_.contains(memory.os) ? memory.os : there_.contains(wantedOs_) ? wantedOs_ : usualOs();
     if (!memory.ram.empty() && memory.os != os) return;  // its ROMs went in this moment; the engine goes on
-    k2::Roms roms;
-    for (const auto& [name, data] : found)
-        if (auto* slot = k2::app::romSlot(roms, name.toStdString(), os.toStdString())) *slot = data;
-    roms.janis = os.containsChar('J');  // the J versions
-    if (os == "1.0C") {  // needs none, but takes the first pair that it can read: it finds nothing in the 512 KB ones
-        roms.setupHi = roms.setupLo = {};
-        for (const char* setup : {"su1", "su3", "su", "su6"}) {
-            const auto hi = found.find(setup + juce::String("_hi")), lo = found.find(setup + juce::String("_lo"));
-            if (hi == found.end() || lo == found.end() || hi->second.size() == 0x80000) continue;
-            roms.setupHi = hi->second;
-            roms.setupLo = lo->second;
-            break;
-        }
-    }
-    k2::app::emptySockets(roms);
+    k2::Roms roms = setOf(found, os);
     bool ofProject = false, ofFile = false;
     if (memory.ram.empty()) {
         memory = fromProject(os);
@@ -604,7 +680,18 @@ void K2Processor::processBlock(juce::AudioBuffer<float>& audio, juce::MidiBuffer
             }
         engine_->render(out, until - done);
         if (isNonRealtime()) drives_.finish(engine_->machine());
-        engine_->midiOut([&](int frame, const uint8_t* data, int size) { out_.addEvent(data, size, done + frame); });
+        engine_->midiOut([&](int frame, const uint8_t* data, int size) {
+            if (answersWanted_ > 0 && size >= 9 && size <= kAnswerSize && data[0] == 0xF0 && data[1] == 0x07 && data[3] == 0x78 && (data[4] == 2 || data[4] == 3 || data[4] == 5)) {
+                --answersWanted_;
+                const auto place = answers_.write(1);
+                if (place.blockSize1) {
+                    std::copy(data, data + size, answerBytes_[size_t(place.startIndex1)].begin());
+                    answerSizes_[size_t(place.startIndex1)] = size;
+                }
+                return;
+            }
+            out_.addEvent(data, size, done + frame);
+        });
         done = until;
     };
     const auto render = [&](int until) {
@@ -613,9 +700,26 @@ void K2Processor::processBlock(juce::AudioBuffer<float>& audio, juce::MidiBuffer
     };
     for (const auto event : in_) {
         render(std::min(event.samplePosition, frames));
+        const uint8_t* d = event.data;
+        const int kind = d[0] & 0xF0;
+        const bool note = event.numBytes == 3 && kind == 0x90 && d[2];
+        if (note || (kind == 0xB0 && d[1] < 120) || kind == 0xC0 || kind == 0xE0 || d[0] == 0xF0) ++midiCount_;
+        if (const auto action = learn_.hear(d, event.numBytes); action.mine) {
+            act(action);
+            continue;
+        }
+        if (note) noteAt_[d[0] & 15] = std::max(1u, juce::uint32(juce::Time::getMillisecondCounter()));
         engine_->midi(event.data, event.numBytes);
     }
     render(frames);
+    for (auto& t : taps_)
+        if (t.code >= 0 && (t.frames -= frames) <= 0) {
+            engine_->machine().scanner.button(uint8_t(t.code), false);
+            t = {};
+        }
+    ++blocks_;
+    for (int side = 0; side < std::min(2, audio.getNumChannels()); ++side)
+        peaks_[size_t(side)] = std::max(peaks_[size_t(side)].load(), audio.getMagnitude(side, 0, frames));
     midi.clear();
     midi.addEvents(out_, 0, -1, 0);
 }
@@ -624,6 +728,7 @@ void K2Processor::processBlock(juce::AudioBuffer<float>& audio, juce::MidiBuffer
 void K2Processor::processBlockBypassed(juce::AudioBuffer<float>& audio, juce::MidiBuffer& midi) {
     processBlock(audio, midi);
     audio.clear();
+    for (auto& peak : peaks_) peak = 0;
 }
 
 juce::AudioProcessorEditor* K2Processor::createEditor() { return new Panel(*this); }

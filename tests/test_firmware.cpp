@@ -7,6 +7,7 @@
 #include "check.h"
 #include "app/engine.h"
 #include "app/image.h"
+#include "app/library.h"
 #include "app/program_view.h"
 #include "k2_firmware.h"
 #include "sample_file.h"
@@ -794,4 +795,56 @@ TEST(fw_sysex_reads_program) {
     m->midi(none.data(), int(none.size()));
     m->run(1500 * kMs);
     CHECK(!m->midiOut(b));
+}
+
+// What the program list reads from the OS's RAM: the chosen channel, its program, and whether its editor has a change.
+TEST(fw_library_reads_ram) {
+    for (const char* os : {"1.0C", "3.87C", "3.87J", "3.54J", "3.54C", "3.01J", "2.08J", "2.07C", "2.07J"}) {
+        const k2::Roms roms = loadRoms(K2_ROM_DIR, os);
+        if (roms.engHi.empty()) { std::printf("  skip: no OS v%s\n", os); continue; }
+        std::string err;
+        auto m = k2::Machine::create(roms, err);
+        if (!m) { CHECK(m != nullptr); continue; }
+        m->powerOn();
+        CHECK(hardReset(*m));
+        k2::app::Chosen c;
+        const auto same = [&](int channel) {
+            const bool ok = k2::app::chosen(*m, os, c) && c.channel == channel && c.program == selected(*m);
+            if (!ok) std::printf("  v%s: read channel %d program %d, the screen shows channel %d program %d\n", os, c.channel, c.program, channel, selected(*m));
+            return ok;
+        };
+        CHECK(same(0));
+        press(*m, Button::Plus);
+        CHECK(same(0));
+        press(*m, Button::Edit);
+        CHECK(shows(*m, "EditProg"));  // the flag means something only while an editor is open
+        const bool before = k2::app::changedInEditor(*m, os);
+        press(*m, Button::Plus);  // the algorithm
+        const bool after = k2::app::changedInEditor(*m, os);
+        if (before || !after) std::printf("  v%s: editor change read %d before, %d after\n", os, before, after);
+        CHECK(!before && after);
+        press(*m, Button::Exit);
+        press(*m, Button::Soft6);  // no, don't save
+        press(*m, Button::ChanUp);  // v1.0C has program 0, None, there at first
+        CHECK(same(1));
+    }
+}
+
+// The program list reads names and programs from a second machine that makes no sound, over the OS's own SysEx.
+TEST(fw_library_reads_programs) {
+    const k2::Roms roms = loadRoms(K2_ROM_DIR, "1.0C");
+    if (roms.engHi.empty()) return std::puts("  skip: no OS v1.0C"), void();
+    std::string err;
+    auto library = k2::app::Library::create(roms, err);
+    CHECK(library != nullptr);
+    if (!library) return;
+    CHECK(library->start(savedRam()));
+    std::vector<k2::app::LibraryEntry> bank;
+    CHECK(library->bank(k2::app::sysex::kProgram, 0, bank));
+    CHECK(bank.size() > 90 && bank[0].id == 1 && bank[0].name == "Sweeper");
+    k2::app::LibraryEntry about;
+    std::vector<uint8_t> data;
+    CHECK(library->read(k2::app::sysex::kProgram, 1, about, data));
+    CHECK(about.name == "Sweeper" && data.size() == 48 + 3 * 224 + 2);  // as the program view gets it
+    CHECK(k2::app::soundOf("Stereo Grand") == k2::app::Sound::Piano && k2::app::soundOf("Dual Bass") == k2::app::Sound::Bass);
 }
