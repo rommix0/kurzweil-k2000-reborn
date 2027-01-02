@@ -39,30 +39,9 @@ private:
     std::array<juce::TextButton, 6> setups_;  // on the OS that versions_ shows
     std::array<juce::TextButton, 2> looks_;   // of the display: light, dark
     std::array<juce::TextButton, 2> colours_;  // of the case: black, indigo
+    std::array<juce::TextButton, 6> accents_;  // the editor's colour: kAccents
     std::array<juce::TextButton, 4> boosts_;  // as the parameter's choices
     std::unique_ptr<juce::FileChooser> chooser_;
     juce::String error_;
 };
 
-// Read only: the program selected on the Program page, as the OS sends it over SysEx, asked again a second after each answer.
-class ProgramPage : public juce::Component, private juce::Timer {
-public:
-    explicit ProgramPage(K2Processor&);
-    ~ProgramPage() override;
-    std::function<void()> onVisibility;
-    void visibilityChanged() override;
-    void paint(juce::Graphics&) override;
-    void resized() override;
-    void mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails&) override {}
-    juce::String text() const { return view_.getText(); }
-    void timerCallback() override;  // 10 times a second while shown
-
-private:
-    void ask();
-    PageLook look_;
-    K2Processor& processor_;
-    juce::TextEditor view_;
-    juce::TextButton close_{"Close"};
-    bool asking_ = false;
-    juce::uint32 since_ = 0;  // of the question, or of the answer
-};

@@ -7,6 +7,7 @@
 #include <share.h>
 #endif
 
+#include "FlatButton.h"
 #include "Panel.h"
 #include "Processor.h"
 #include "app/rom_id.h"
@@ -817,41 +818,188 @@ float brightness(const juce::Image& image, juce::Rectangle<int> r) {
 }  // namespace
 
 // The program view asks the OS over SysEx and shows the program selected on the Program page, and follows it.
-TEST(app_program_page) {
+// What the list says of a program: nothing, not a crash, if it is not there (yet).
+Patch listed(const Patches& patches, int id) {
+    const auto* p = patches.find(id);
+    return p ? *p : Patch{};
+}
+
+// James Whittaker's, opened here from the panel's Editor button.
+TEST(app_editor) {  // what its controls change is in the synth's memory at once, and can be taken back and saved
     if (noRoms()) return;
-    Folder f;
-    K2Processor p(false);
-    p.prepareToPlay(48000, 480);
-    CHECK(ready(p));
-    std::atomic<bool> stop{false};
-    std::thread audio([&] { while (!stop) play(p, 10); });
-    Panel panel(p);
-    Mouse m(panel);
-    m.down(middle("programInfo"));
-    m.up();
-    auto& page = panel.programPage();
-    CHECK(page.isVisible());
-    const auto shows = [&](const juce::String& text) {
-        return waitUntil([&] {
-            page.timerCallback();
-            return page.text().startsWith(text);
-        }, 10000);
-    };
-    const auto number = [&] { return juce::String(std::atoi(chosen(p).c_str())); };
-    CHECK(shows("Program " + number() + " "));
-    CHECK(page.text().contains("Layer 1   keys"));
-    p.withEngine([](k2::app::Engine& e) { e.post({k2::app::PanelEvent::Button, uint8_t(k2::Button::Plus), 1}); });
-    juce::Thread::sleep(100);
-    p.withEngine([](k2::app::Engine& e) { e.post({k2::app::PanelEvent::Button, uint8_t(k2::Button::Plus), 0}); });
-    juce::Thread::sleep(500);
-    CHECK(shows("Program " + number() + " "));
-    const auto dir = juce::File::getCurrentWorkingDirectory().getChildFile("build-app/panels");
-    dir.createDirectory();
-    juce::MemoryOutputStream png;
-    juce::PNGImageFormat().writeImageToStream(painted(panel), png);
-    dir.getChildFile("program.png").replaceWithData(png.getData(), png.getDataSize());
-    stop = true;
-    audio.join();
+    for (const char* os : {kNew, "1.0C"}) {
+        Folder f;
+        K2Processor p(false);
+        p.settings().setValue("darkDisplay", true);
+        p.prepareToPlay(48000, 480);
+        if (p.os() != os) p.setOs(os);
+        Panel panel(p);
+        panel.setSize(2400, 1120);
+        auto& edit = p.edit();
+        auto& patches = p.patches();
+        auto& page = panel.editorPage();
+        int toHost = 0;
+        const auto go = [&](const std::function<bool()>& done) {  // the synth, the message loop and the timer
+            juce::AudioBuffer<float> audio(p.getTotalNumOutputChannels(), 480);
+            return waitUntil([&] {
+                for (int i = 0; i < 4; ++i) {
+                    juce::MidiBuffer midi;
+                    const juce::ScopedLock lock(p.getCallbackLock());
+                    p.processBlock(audio, midi);
+                    for (const auto m : midi) toHost += m.data[0] == 0xF0;
+                }
+                patches.update();
+                edit.tick();
+                edit.dispatchPendingMessages();
+                return done();
+            }, 30000);
+        };
+        const auto settled = [&] {
+            return go([&, n = 0]() mutable { return edit.ready() && edit.canSave() && ++n > 12; });
+        };
+        const auto inSynth = [&] {  // the program as it is there, read again
+            edit.open();
+            go([&] { return !edit.ready(); });
+            CHECK(go([&] { return edit.ready(); }));
+            return edit.program().data();
+        };
+        const auto knob = [&](const char* title, float notches) {
+            auto* c = page.control(title);
+            CHECK(c != nullptr);
+            if (!c) return;
+            const auto now = juce::Time::getCurrentTime();
+            const juce::MouseEvent e(juce::Desktop::getInstance().getMainMouseSource(), {5, 20}, {}, 0, 0, 0, 0, 0, c, c, now, {5, 20}, now, 1, false);
+            for (int i = 0; i < std::abs(int(notches)); ++i) c->mouseWheelMove(e, {0, notches > 0 ? .3f : -.3f, false, false, false});
+        };
+        CHECK(patches.all().empty());  // the second machine starts only for the editor
+        Mouse m(panel);  // the Editor button opens it
+        m.down(middle("programInfo"));
+        m.up();
+        CHECK(page.isVisible() && go([&] { return !patches.reading() && !patches.all().empty(); }));
+        patches.choose(2);
+        CHECK(go([&] { return edit.ready() && edit.id() == 2; }));
+        const auto factory = edit.program().data();
+        CHECK(edit.name() == listed(patches, 2).name && edit.canGoBack() == ProgramEdit::Back::None && !edit.canUndo());
+
+        const auto coarse = k2::app::fields(k2::app::Group::Pitch)[0];
+        const int before = edit.program().get(0, coarse);
+        knob("Coarse", 5);
+        CHECK(edit.program().get(0, coarse) == before + 5 && edit.canUndo());
+        CHECK(settled());
+        CHECK(listed(patches, 2).inRam);  // the OS has made its copy
+        const auto changed = edit.program().data();
+        CHECK(inSynth() == changed && changed != factory);
+        CHECK(edit.canGoBack() == ProgramEdit::Back::Factory);  // read anew, it can still become what it was
+        knob("Coarse", -2);
+        knob("Fine", 7);
+        edit.undo();
+        CHECK(edit.program().get(0, coarse) == before + 3);
+        edit.undo();
+        CHECK(edit.program().data() == changed);
+        edit.redo();
+        CHECK(settled() && edit.program().get(0, coarse) == before + 3);
+
+        // The other algorithms and functions, each in turn; the page always has room for them.
+        for (int algorithm = 1; algorithm <= 31; ++algorithm) {
+            auto next = edit.program();
+            next.setAlgorithm(0, algorithm);
+            edit.change(next);
+            for (const auto& b : next.blocks(0))
+                for (const int code : b.choices) {
+                    next.setFunction(0, b.block, code);
+                    edit.change(next);
+                    page.update();
+                    if (page.lowest() > 502) std::printf("  algorithm %d, block %d, %s: %d\n", algorithm, b.block, k2::app::Program::functionName(code), page.lowest());
+                    CHECK(page.lowest() <= 502);
+                }
+            CHECK(k2::app::Program::valid(next.data()));
+            if (algorithm % 10) continue;
+            CHECK(settled() && inSynth() == next.data());
+            page.choose(EditorPage::Sound, 0);
+        }
+        for (const auto tab : {EditorPage::Layer, EditorPage::Whole, EditorPage::Sound}) {
+            page.choose(tab, 0);
+            CHECK(page.lowest() <= 502);
+        }
+        auto more = edit.program();
+        CHECK(more.copyLayer(0) && more.addLayer());
+        more.set(k2::app::Program::kWhole, k2::app::fields(k2::app::Group::Common)[6], 1);  // Globals
+        edit.change(more);
+        for (const auto tab : {EditorPage::Layer, EditorPage::Whole, EditorPage::Sound}) {
+            page.choose(tab, 1);
+            CHECK(page.lowest() <= 502);
+        }
+        CHECK(settled());
+        CHECK_EQ(int(inSynth()[2]), int(factory[2]) + 2);
+
+        edit.goBack();  // it was read in this state, so: to the factory's
+        CHECK(settled() && edit.program().data() == factory && !listed(patches, 2).inRam);
+        CHECK(inSynth() == factory && edit.canGoBack() == ProgramEdit::Back::None);
+
+        // Saved under a new number: that one has the changes, and the old one is as it was.
+        knob("Fine", 9);
+        CHECK(settled());
+        const auto mine = edit.program().data();
+        edit.save(200, "My Own Sound");
+        CHECK(go([&] { return edit.ready() && edit.id() == 200; }));
+        CHECK(edit.program().data() == mine && edit.name() == "My Own Sound" && edit.note().startsWith("Saved as 200"));
+        CHECK(go([&] { return !patches.reading() && patches.find(200); }));
+        CHECK(listed(patches, 200).inRam && !listed(patches, 2).inRam && listed(patches, 200).name == "My Own Sound");
+        patches.choose(2);
+        CHECK(go([&] { return edit.ready() && edit.id() == 2; }) && edit.program().data() == factory);
+        CHECK(toHost == 0);
+
+        // Large kits too.
+        int big = 0;
+        for (int id = 1; id < 200 && !big; ++id)
+            if (listed(patches, id).sound == k2::app::Sound::Drums) {
+                patches.choose(id);
+                CHECK(go([&] { return edit.ready() && edit.id() == id; }));
+                if (edit.program().layers() > 20) big = id;
+            }
+        CHECK(big > 0);
+        page.choose(EditorPage::Sound, edit.program().layers() - 1);
+        knob("Coarse", 1);
+        CHECK(settled());
+        if (std::string(os) != "1.0C") {
+            edit.dispatchPendingMessages();
+            go([&] { return !patches.keymaps().empty() && !patches.reading(); });
+            page.update();
+            juce::MemoryOutputStream png;
+            juce::PNGImageFormat().writeImageToStream(painted(panel), png);
+            juce::File::getCurrentWorkingDirectory().getChildFile("build-app/panels/editor-kit.png").replaceWithData(png.getData(), png.getDataSize());
+        }
+        const auto kit = edit.program().data();
+        CHECK(inSynth() == kit);
+        edit.goBack();
+        CHECK(settled());
+
+        if (std::string(os) == "1.0C") continue;
+        const auto dir = juce::File::getCurrentWorkingDirectory().getChildFile("build-app/panels");
+        const auto keep = [&](const char* name) {
+            juce::MemoryOutputStream png;
+            juce::PNGImageFormat().writeImageToStream(painted(panel), png);
+            dir.getChildFile(name).replaceWithData(png.getData(), png.getDataSize());
+        };
+        patches.choose(1);
+        CHECK(go([&] { return edit.ready() && edit.id() == 1; }) && go([&] { return !patches.keymaps().empty(); }));
+        for (int i = 0; i < 4; ++i) panel.timerCallback();
+        page.choose(EditorPage::Sound, 0);
+        keep("editor-sound.png");
+        page.choose(EditorPage::Layer, 0);
+        keep("editor-layer.png");
+        page.choose(EditorPage::Whole, 0);
+        keep("editor-program.png");
+        page.choose(EditorPage::Sound, 1);
+        auto two = edit.program();
+        two.setAlgorithm(1, 27);
+        edit.change(two);
+        page.update();
+        edit.undo();
+        panel.setSize(1200, 560);
+        page.choose(EditorPage::Sound, 1);
+        keep("editor-small.png");
+    }
 }
 
 TEST(app_panel_buttons) {
@@ -902,6 +1050,26 @@ TEST(app_panel_indigo) {  // chosen on the settings page, seen at once, and reme
     Panel again(other);
     CHECK(isIndigo(again));
     CHECK(click(again, "Black") && !isIndigo(again));
+}
+
+TEST(app_editor_colour) {  // chosen on the settings page, and remembered
+    Folder f(false);
+    K2Processor p(false);
+    const auto click = [](Panel& panel, const char* title) {
+        for (auto* c : panel.settingsPage().getChildren())
+            if (auto* b = dynamic_cast<juce::TextButton*>(c); b && b->getTitle() == title) return b->onClick(), b->getToggleState();
+        return false;
+    };
+    {
+        Panel panel(p);
+        CHECK(accent() == juce::Colour(0xff00ff6e));
+        CHECK(click(panel, "Blue") && accent() == juce::Colour(0xff4f8cff));
+    }
+    accent() = juce::Colour(0xff00ff6e);
+    K2Processor other(false);
+    Panel again(other);
+    CHECK(accent() == juce::Colour(0xff4f8cff));
+    CHECK(click(again, "Green") && accent() == juce::Colour(0xff00ff6e));
 }
 
 TEST(app_panel_arrows) {  // hollow for Chan/Bank, filled for the cursor, as on the real one

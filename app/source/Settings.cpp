@@ -1,8 +1,12 @@
 #include "Settings.h"
 
+#include "FlatButton.h"
 #include "Processor.h"
-#include "app/program_view.h"
 #include "app/rom_id.h"
+
+namespace {
+constexpr juce::uint32 kAccents[] = {0xff00ff6e, 0xff00d8ff, 0xff4f8cff, 0xffb36bff, 0xffff4f5a, 0xffffb000};  // the editor's colours
+}  // namespace
 
 SettingsPage::SettingsPage(K2Processor& p) : processor_(p) {
     setLookAndFeel(&look_);
@@ -80,6 +84,20 @@ SettingsPage::SettingsPage(K2Processor& p) : processor_(p) {
     add(looks_);
     add(colours_);
     add(boosts_);
+    accent() = juce::Colour::fromString(processor_.settings().getValue("editorColour", "ff00ff6e"));
+    for (size_t i = 0; i < accents_.size(); ++i) {
+        addAndMakeVisible(accents_[i]);
+        accents_[i].setColour(juce::TextButton::buttonColourId, juce::Colour(kAccents[i]).withAlpha(.3f));  // lit when chosen
+        accents_[i].setColour(juce::TextButton::buttonOnColourId, juce::Colour(kAccents[i]));
+        accents_[i].setTitle(std::array{"Green", "Cyan", "Blue", "Violet", "Red", "Amber"}[i]);
+        accents_[i].onClick = [this, i] {
+            auto& s = processor_.settings();
+            processor_.reloadSettings();
+            accent() = juce::Colour(kAccents[i]);
+            s.setValue("editorColour", accent().toString());
+            showChoices();
+        };
+    }
 }
 
 SettingsPage::~SettingsPage() { setLookAndFeel(nullptr); }
@@ -88,6 +106,7 @@ void SettingsPage::showChoices() {
     for (size_t i = 0; i < looks_.size(); ++i) looks_[i].setToggleState(processor_.settings().getBoolValue("darkDisplay") == (i > 0), juce::dontSendNotification);
     for (size_t i = 0; i < colours_.size(); ++i) colours_[i].setToggleState(processor_.settings().getBoolValue("indigo") == (i > 0), juce::dontSendNotification);
     const auto* boost = processor_.params().getRawParameterValue("boost");
+    for (size_t i = 0; i < accents_.size(); ++i) accents_[i].setToggleState(accent() == juce::Colour(kAccents[i]), juce::dontSendNotification);
     for (size_t i = 0; i < boosts_.size(); ++i) boosts_[i].setToggleState(juce::roundToInt(boost->load()) == int(i), juce::dontSendNotification);
 }
 
@@ -139,6 +158,7 @@ void SettingsPage::resized() {
     for (size_t i = 0; i < looks_.size(); ++i) looks_[i].setBounds(740 + 95 * int(i), 210, 85, 32);
     for (size_t i = 0; i < boosts_.size(); ++i) boosts_[i].setBounds(740 + 95 * int(i), 255, 85, 32);
     for (size_t i = 0; i < colours_.size(); ++i) colours_[i].setBounds(740 + 95 * int(i), 318, 85, 32);
+    for (size_t i = 0; i < accents_.size(); ++i) accents_[i].setBounds(160 + 50 * int(i), 490, 40, 32);
     restart_.setBounds(80, 288, 220, 32);
     erase_.setBounds(80, 326, 220, 32);
     close_.setBounds(1000, 490, 120, 32);
@@ -170,6 +190,8 @@ void SettingsPage::paint(juce::Graphics& g) {
     line("Level", 660, 264, 15, 0xfff2eddc);
     line("Of the mix. The peaks are held below full scale, except at 0 dB.", 740, 294, 15, 0xfff2eddc);
     line("Color", 660, 327, 15, 0xfff2eddc);
+    line("Editor", 80, 497, 15, 0xfff2eddc);
+    line("Its color.", 465, 497, 15, 0xfff2eddc);
     line("Indigo as on the K2VX.", 940, 327, 15, 0xfff2eddc);
     line(processor_.isStandalone() ? "Audio and MIDI devices: the Options button at the top of the window. The memory is saved every minute and on closing."
                                    : "The K2000's memory and samples are saved in the DAW's project, and which disks are in the drives.", 80, 366, 15, 0xfff2eddc);
@@ -180,71 +202,3 @@ void SettingsPage::paint(juce::Graphics& g) {
          "Not affiliated with Kurzweil or Young Chang.", 80, 450, 14, 0xff9aa0aa);
 }
 
-ProgramPage::ProgramPage(K2Processor& p) : processor_(p) {
-    setLookAndFeel(&look_);
-    addAndMakeVisible(view_);
-    addAndMakeVisible(close_);
-    view_.setMultiLine(true);
-    view_.setReadOnly(true);
-    view_.setScrollbarsShown(true);
-    view_.setCaretVisible(false);
-    view_.setWantsKeyboardFocus(false);  // the arrow keys still choose the program
-    view_.setFont(juce::Font(juce::FontOptions(juce::Font::getDefaultMonospacedFontName(), 16, juce::Font::plain)));
-    view_.setColour(juce::TextEditor::backgroundColourId, juce::Colour(0xff14171b));
-    view_.setColour(juce::TextEditor::textColourId, juce::Colour(0xfff2eddc));
-    view_.setColour(juce::TextEditor::outlineColourId, juce::Colours::transparentBlack);
-    close_.onClick = [this] { setVisible(false); };
-}
-
-ProgramPage::~ProgramPage() { setLookAndFeel(nullptr); }
-
-void ProgramPage::visibilityChanged() {
-    if (isVisible()) {
-        view_.setText("Asking the K2000...", false);
-        ask();
-        startTimerHz(10);
-    } else stopTimer();
-    if (onVisibility) onVisibility();
-}
-
-void ProgramPage::ask() {
-    std::vector<uint8_t> old;
-    asking_ = processor_.withEngine([&](k2::app::Engine& e) {
-        e.answer(old);  // one that came after the page was closed
-        e.askProgram();
-    });
-    since_ = juce::Time::getMillisecondCounter();
-    if (!asking_) view_.setText("The K2000 isn't running.", false);
-}
-
-void ProgramPage::timerCallback() {
-    const juce::uint32 waited = juce::Time::getMillisecondCounter() - since_;
-    if (!asking_) {
-        if (waited > 1000) ask();
-        return;
-    }
-    std::vector<uint8_t> m;
-    bool got = false;
-    processor_.withEngine([&](k2::app::Engine& e) { got = e.answer(m); });
-    if (!got && waited < 8000) return;  // a program of 32 layers takes about 5 s over MIDI
-    const juce::String text = !got ? juce::String("The K2000 did not send the program.")
-                              : m.empty() ? juce::String("Press Program on the panel: this page shows the program selected there.")
-                                          : juce::String(k2::app::describeProgram(m.data(), m.size()));
-    if (text != view_.getText()) view_.setText(text, false);
-    asking_ = false;
-    since_ = juce::Time::getMillisecondCounter();
-}
-
-void ProgramPage::resized() {
-    view_.setBounds(80, 100, 1040, 380);
-    close_.setBounds(1000, 490, 120, 32);
-}
-
-void ProgramPage::paint(juce::Graphics& g) {
-    g.fillAll(juce::Colour(processor_.settings().getBoolValue("indigo") ? 0xf81f2446 : 0xf8202328));
-    g.setColour(juce::Colour(0xfff2eddc));
-    look_.letters->draw(g, "Program", 80, 74, 28, false);
-    g.setFont(look_.letters->regular(15));
-    g.drawText("Read only, from the K2000 over SysEx. It follows the program chosen on the Program page.", 80, 490, 900, 32,
-               juce::Justification::centredLeft);
-}

@@ -45,7 +45,7 @@ constexpr Label kLabels[] = {
     {"8", 1087, 149, Bold}, {"VWX", 1087, 166, Second}, {"9", 1145, 149, Bold}, {"YZ", 1145, 166, Second},
     {"+/\xe2\x88\x92", 1029, 189, Bold}, {"UPPER/lower", 1029, 206, Second}, {"0", 1087, 189, Bold},
     {"0-9", 1087, 206, Second}, {"CLR", 1145, 189, Bold}, {"Space", 1145, 206, Second}, {"Cancel", 1038, 236.5f, Main},
-    {"Enter", 1136, 236.5f, Main}, {"Prog Info", 959, 289.5f, Main}, {"Keyboard", 1043, 289.5f, Main}, {"Settings", 1127, 289.5f, Main}, {"Volume", 36, 532, Main},
+    {"Enter", 1136, 236.5f, Main}, {"Editor", 959, 289.5f, Main}, {"Keyboard", 1043, 289.5f, Main}, {"Settings", 1127, 289.5f, Main}, {"Volume", 36, 532, Main},
     {"Data", 82, 532, Main}, {"Pitch", 124, 532, Main}, {"Mod", 162, 532, Main}, {"Pressure", 204, 532, Main}, {"Pedal", 250, 532, Main},
     {"1", 304, 377, Bold}, {"2", 304, 435, Bold}, {"Switch", 304, 356, Main}, {"Pedals", 304, 532, Main},
     {"Floppy", 367, 544, Main}, {"SCSI 0", 639, 544, Main}, {"SCSI 1", 921, 544, Main}, {"MIDI", 792, 196, Main},
@@ -127,15 +127,29 @@ const std::vector<PanelItem>& Panel::items() {
     return all;
 }
 
-Panel::Panel(K2Processor& p) : AudioProcessorEditor(p), processor_(p), settings_(p), program_(p) {
+Panel::Panel(K2Processor& p) : AudioProcessorEditor(p), processor_(p), settings_(p), editor_(p), card_(p.patches()) {
     post = [this](const k2::app::PanelEvent& e) { processor_.withEngine([&](k2::app::Engine& engine) { engine.post(e); }); };
     setOpaque(true);
     addChildComponent(settings_);
-    addChildComponent(program_);
+    addChildComponent(editor_);
+    addChildComponent(card_);
+    editor_.onClose = [this] { openEditor(false); };
+    editor_.onKey = [this](int key, int velocity) { post({k2::app::PanelEvent::Key, uint8_t(key), int16_t(velocity)}); };
+    editor_.onSave = [this] { store(); };
+    editor_.onRename = [this] { saveAs("Rename the program", 0); };
+    editor_.onSaveAs = [this] { saveAs("Save the program as", card_.nextFree()); };
+    editor_.onLearn = [this](const juce::String& target, const juce::String& name, juce::PopupMenu first) {
+        learnMenu(target, name, std::move(first)).showMenuAsync(juce::PopupMenu::Options().withDeletionCheck(*this));
+    };
+    card_.onClosed = [this] {
+        if (isShowing()) editor_.isVisible() ? editor_.grabKeyboardFocus() : grabKeyboardFocus();
+    };
+    processor_.learn().onEdit = [this](const juce::String& key, int value) { editor_.turn(key, value); };
+    processor_.learn().load();
     setResizable(true, true);
     hidden_ = p.settings().getBoolValue("hideKeyboard");
     fit(juce::jlimit(int(kWidth * .6f), int(kWidth * 2), p.settings().getIntValue("panelWidth", int(kWidth))));
-    settings_.onVisibility = program_.onVisibility = [this] {
+    settings_.onVisibility = [this] {
         letGoOfArrow();
         fit(getWidth());
     };
@@ -145,6 +159,9 @@ Panel::Panel(K2Processor& p) : AudioProcessorEditor(p), processor_(p), settings_
 }
 
 Panel::~Panel() {
+    processor_.learn().stop();
+    processor_.learn().onEdit = nullptr;
+    if (editor_.isVisible()) editor_.close();  // what it has still to send goes
     release();
     letGoOfArrow();
     auto& s = processor_.settings();
@@ -168,6 +185,9 @@ void Panel::timerCallback() {
         focused_ = true;
         grabKeyboardFocus();
     }
+    processor_.edit().tick();  // also when the editor is closed: what it has still to send
+    // The second machine that reads the list of programs starts only for the editor; again after another OS or setup ROM.
+    if (editor_.isVisible() && processor_.patches().os() != processor_.os() && !processor_.patches().reading()) processor_.patches().refresh();
     k2::app::Picture p;
     bool fresh = false;
     const bool dark = processor_.settings().getBoolValue("darkDisplay"), turned = dark != dark_;
@@ -372,7 +392,7 @@ void Panel::paintDrawing(juce::Graphics& g) {
 }
 
 void Panel::resized() {
-    for (juce::Component* page : {(juce::Component*)&settings_, (juce::Component*)&program_}) {
+    for (juce::Component* page : {(juce::Component*)&settings_, (juce::Component*)&editor_, (juce::Component*)&card_}) {
         page->setBounds(0, 0, int(kWidth), int(kHeight));
         page->setTransform(juce::AffineTransform::scale(float(getWidth()) / kWidth));
     }
@@ -427,7 +447,7 @@ void Panel::mouseDown(const juce::MouseEvent& e) {
     if (is(*hit, "settings")) {
         settings_.open();
     } else if (is(*hit, "programInfo")) {
-        program_.setVisible(true);
+        openEditor(true);
     } else if (is(*hit, "hideKeyboard")) {
         auto& s = processor_.settings();
         processor_.reloadSettings();
@@ -507,6 +527,46 @@ bool Panel::keyStateChanged(bool) {
 void Panel::letGoOfArrow() {
     if (arrow_ >= 0) post({k2::app::PanelEvent::Button, uint8_t(arrow_), 0});
     arrow_ = -1;
+}
+
+void Panel::openEditor(bool open) {
+    letGoOfArrow();
+    release();
+    open ? editor_.open() : editor_.close();
+    fit(getWidth());  // the editor needs the whole height
+    if (!open && isShowing()) grabKeyboardFocus();
+}
+
+void Panel::store(int id, const juce::String& name) {
+    std::string title, middle;
+    processor_.withEngine([&](k2::app::Engine& e) {
+        const juce::ScopedLock callback(processor_.getCallbackLock());
+        title = e.machine().lcd.line(0);
+        middle = e.machine().lcd.line(3);
+    });
+    // ponytail: James's top bar also saves what the K2000's own editor has open, by pressing its buttons; not here yet.
+    if (title.rfind("Edit", 0) == 0 || middle.find(" before exiting?") != std::string::npos)
+        return tell("The K2000's own editor is open on its display. Leave it there first (Exit), then save here.");
+    processor_.edit().store(id, name);
+}
+
+void Panel::saveAs(const juce::String& heading, int id) {
+    int channel = 0, program = 0;
+    const auto* p = processor_.patches().now(channel, program) ? processor_.patches().find(program) : nullptr;
+    if (!p) return;
+    card_.save(heading, p->name, id ? id : program, program, [this](int to, const juce::String& as) { store(to, as); });
+}
+
+juce::PopupMenu Panel::learnMenu(const juce::String& target, const juce::String& name, juce::PopupMenu menu) {
+    auto& learn = processor_.learn();
+    const juce::Component::SafePointer<Panel> self(this);
+    if (menu.getNumItems()) menu.addSeparator();
+    const auto source = learn.source(target);
+    menu.addSectionHeader(source.isEmpty() ? name : name + ": " + source);
+    menu.addItem("MIDI learn", [self, target] { if (self) self->processor_.learn().learn(target); });
+    menu.addItem("Forget MIDI", source.isNotEmpty(), false, [self, target] { if (self) self->processor_.learn().forget(target); });
+    if (learn.any()) menu.addItem("Forget MIDI for all controls", [self] { if (self) self->processor_.learn().forgetAll(); });
+    return menu;
 }
 
 void Panel::tell(const juce::String& text) {

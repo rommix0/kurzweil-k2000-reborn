@@ -3,6 +3,8 @@
 #include <functional>
 #include <vector>
 
+#include "Card.h"
+#include "Editor.h"
 #include "Processor.h"
 #include "Settings.h"
 
@@ -24,7 +26,8 @@ public:
     static juce::Rectangle<float> wheel() { return {880, 62, 100, 100}; }
     std::function<void(const k2::app::PanelEvent&)> post;  // to the engine; the checks listen here
     SettingsPage& settingsPage() { return settings_; }
-    ProgramPage& programPage() { return program_; }
+    EditorPage& editorPage() { return editor_; }
+    Card& card() { return card_; }
     void timerCallback() override;
 
     void paint(juce::Graphics&) override;
@@ -43,7 +46,7 @@ public:
 private:
     // Without the keyboard this strip of the drawing is left out, and what is below it moves up.
     static constexpr float kCutTop = 310, kCutEnd = 522;
-    bool cut() const { return hidden_ && !settings_.isVisible() && !program_.isVisible(); }  // the pages need the whole height
+    bool cut() const { return hidden_ && !settings_.isVisible() && !editor_.isVisible(); }  // the pages need the whole height
     float height() const { return cut() ? kHeight - (kCutEnd - kCutTop) : kHeight; }
     void fit(int width);  // the window's shape to that
     juce::Point<float> at(const juce::MouseEvent& e) const { return e.position / (float(getWidth()) / kWidth); }
@@ -61,11 +64,17 @@ private:
     void diskMenu(const PanelItem&, k2::Drive);
     void choose(const juce::String& title, const juce::String& pattern, int flags, std::function<bool(const juce::Array<juce::File>&, juce::String&)>);
     void tell(const juce::String& text);
+    void openEditor(bool open);
+    // The program the editor has, over itself or as another number or name (James Whittaker's, without his top bar).
+    void store(int id = 0, const juce::String& name = {});
+    void saveAs(const juce::String& heading, int id);
+    juce::PopupMenu learnMenu(const juce::String& target, const juce::String& name, juce::PopupMenu menu = {});
 
     K2Processor& processor_;
     juce::SharedResourcePointer<Lettering> letters_;
     SettingsPage settings_;
-    ProgramPage program_;
+    EditorPage editor_;
+    Card card_;
     k2::app::Picture picture_;
     juce::Image image_;
     bool dark_ = false;  // the display: light on blue

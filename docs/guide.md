@@ -111,10 +111,12 @@ allow it: your ROM files or disks are there.
 - The computer's Down and Up arrow keys are the plus and minus buttons: in Program mode the next and the previous program.
   Held, they repeat as the real buttons do. Click the panel first if the keys go elsewhere; a DAW may keep them for itself.
 - **Keyboard** hides the keys, sliders, wheels and pedals, and shows them again. The drives stay, under the buttons.
-- **Prog Info** shows the program selected on the Program page, read only: its effect, and for each layer the keys,
-  velocities, keymap, pitch, algorithm, output and amp envelope, then each ASR, LFO, FUN and envelope the layer uses, with
-  what it drives. The app asks the OS for it over SysEx, about once a second, so the page
-  follows when the arrow keys choose another program. A program of many layers takes a few seconds to come.
+- **Editor** opens James Whittaker's program editor on the program that plays: every parameter on three pages (Sound, Layer
+  setup, Program & effects) as knobs, menus and switches, and envelopes you draw by dragging their points. Each change is
+  heard at once. Undo, Redo and Revert take changes back; Save writes over the program, Save as gives it a number and name of
+  its own, Rename gives it a new name. A right click on a control offers MIDI learn. Close or Esc goes back to the panel.
+  If the K2000's own editor is open on its display, saving asks you to leave it there first.
+  Its color is green unless you choose another under Editor in Settings.
 - Drag a corner to change the size.
 
 **Settings** has these choices:

@@ -6,7 +6,6 @@
 #include <vector>
 
 #include "app/engine.h"
-#include "app/program_view.h"
 #include "app/host_clock.h"
 #include "app/midi_split.h"
 #include "app/resampler.h"
@@ -363,30 +362,6 @@ TEST(engine_picture) {
         news += e->picture(p);
     }
     CHECK(news > 10 && news <= 31);
-}
-
-TEST(engine_asks_for_the_program) {  // for the program view; the answer doesn't go to MIDI Out
-    auto e = started();
-    if (!e) return;
-    Bytes got;
-    const auto out = [&] {
-        int sent = 0;
-        e->midiOut([&](int, const uint8_t*, int) { ++sent; });
-        return sent;
-    };
-    play(*e, 4800);
-    out();
-    e->askProgram();
-    int leaked = 0;
-    for (int i = 0; i < 100 && !e->answer(got); ++i) play(*e, 960), leaked += out();
-    CHECK_EQ(leaked, 0);
-    CHECK(k2::app::isProgramAnswer(got.data(), got.size()));
-    CHECK(k2::app::describeProgram(got.data(), got.size()).find("Program " + std::to_string(std::atoi(chosen(*e).c_str())) + " ") == 0);
-    CHECK(!e->answer(got));
-    click(*e, Button::Setup);  // another page: an empty answer
-    e->askProgram();
-    play(*e, 960);
-    CHECK(e->answer(got) && got.empty());
 }
 
 TEST(engine_volume) {

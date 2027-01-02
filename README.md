@@ -100,8 +100,8 @@ And this plays the vibes program into a file:
 ## Credits
 
 James Whittaker wrote the program library, the SysEx editing with undo, the program list and MIDI learn
-(`src/app/library.*`, `program.*`, `sysex.h`; `app/source/Patches.*`, `ProgramEdit.*`, `MidiLearn.*`), and the editor,
-browser and skins that are still to come in from his fork.
+(`src/app/library.*`, `program.*`, `sysex.h`; `app/source/Patches.*`, `ProgramEdit.*`, `MidiLearn.*`), the program editor
+(`app/source/Editor.*`, `Card.*`, `FlatButton.*`), and the browser and skins that are still to come in from his fork.
 
 ## Licence
 
