@@ -114,7 +114,7 @@ allow it: your ROM files or disks are there.
 - In Program mode, typing letters finds a program by name; Up and Down go through what was found, Enter or Esc ends it.
   On a naming page of the K2000, what you type goes into the name; F2 opens that page for the program that plays.
 - **Keyboard** hides the keys, sliders, wheels and pedals, and shows them again. The drives stay, under the buttons.
-- **Editor** opens James Whittaker's program editor on the program that plays: every parameter on three pages (Sound, Layer
+- The **Editor** tab in the bar above the panel opens James Whittaker's program editor on the program that plays: every parameter on three pages (Sound, Layer
   setup, Program & effects) as knobs, menus and switches, and envelopes you draw by dragging their points. Each change is
   heard at once. Undo, Redo and Revert take changes back; Save writes over the program, Save as gives it a number and name of
   its own, Rename gives it a new name. A right click on a control offers MIDI learn. Close or Esc goes back to the panel.

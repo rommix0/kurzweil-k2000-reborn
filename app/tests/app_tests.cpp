@@ -874,9 +874,7 @@ TEST(app_editor) {  // what its controls change is in the synth's memory at once
         CHECK(go([&] { return !patches.reading() && !patches.all().empty(); }));
         patches.choose(2);
         go([n = 0]() mutable { return ++n > 20; });
-        Mouse m(panel);  // the Editor button opens it
-        m.down(middle("programInfo"));
-        m.up();
+        panel.openPage(TopBar::Editor);  // its tab
         CHECK(page.isVisible() && go([&] { return edit.ready() && edit.id() == 2; }));
         const auto factory = edit.program().data();
         CHECK(edit.name() == listed(patches, 2).name && edit.canGoBack() == ProgramEdit::Back::None && !edit.canUndo());
@@ -1352,7 +1350,7 @@ TEST(app_panel_screen) {
     const auto dir = juce::File::getCurrentWorkingDirectory().getChildFile("build-app/panels");
     dir.createDirectory();
     for (int percent : {60, 100, 150, 200}) {
-        panel.setSize(12 * percent, 28 * percent / 5);
+        panel.setSize(12 * percent, (560 + int(Panel::kBar)) * percent / 100);
         juce::MemoryOutputStream png;
         juce::PNGImageFormat().writeImageToStream(painted(panel), png);
         dir.getChildFile("panel-" + juce::String(percent) + ".png").replaceWithData(png.getData(), png.getDataSize());

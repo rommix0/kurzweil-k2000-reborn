@@ -12,7 +12,7 @@
 #include "k2/buttons.h"
 
 struct PanelItem {
-    const char* id;  // a name of src/k2/buttons.h, a parameter, "settings", "programInfo", or a drive
+    const char* id;  // a name of src/k2/buttons.h, a parameter, "settings", or a drive
     float x, y, w, h;
     juce::Rectangle<float> area() const { return {x, y, w, h}; }
 };

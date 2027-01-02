@@ -6,7 +6,7 @@
   names and data of programs, keymaps and effects over SysEx; each program parameter's place and range; editing and saving
   by SysEx with undo; MIDI learn. What they read from the OS's RAM (the chosen channel, its program, whether its editor has a
   change) is now found for all nine OS versions, not only v3.87C and v1.0C.
-- A program editor, James Whittaker's: the Editor button beside Keyboard opens every parameter of the program that plays,
+- A program editor, James Whittaker's: the Editor tab above the panel opens every parameter of the program that plays,
   on three pages, with knobs, menus and drawn envelopes. Changes are heard at once and can be undone, redone or reverted;
   Save, Save as and Rename write it to the K2000's memory over SysEx. A right click on a control offers MIDI learn. Its
   color can be chosen in Settings.
