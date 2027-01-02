@@ -9,7 +9,7 @@ FetchContent_MakeAvailable(juce)
 # Fixed for good: a DAW finds the plugin of a saved project by these.
 juce_add_plugin(K2000Reborn
   PRODUCT_NAME "K2000 Reborn"
-  VERSION 1.4.0
+  VERSION 1.5.0
   BUNDLE_ID com.k2000reborn.k2000reborn
   COMPANY_NAME "Anthony C. Bartman"
   COMPANY_COPYRIGHT "Copyright (C) 2026 Anthony C. Bartman. Licensed under AGPL-3.0."
@@ -29,7 +29,7 @@ set_target_properties(k2_fonts PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 set(K2_APP_SOURCES source/Processor.cpp source/Drives.cpp source/Panel.cpp source/RackSkins.cpp source/Patches.cpp source/ProgramEdit.cpp source/MidiLearn.cpp source/Settings.cpp
   source/Browser.cpp source/Editor.cpp source/Card.cpp source/FlatButton.cpp)
-set(K2_APP_DEFS K2_VERSION="1.4.0" JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0
+set(K2_APP_DEFS K2_VERSION="1.5.0" JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0
   JUCE_PLUGINHOST_VST3=1)  # for app_vst3_loads
 target_sources(K2000Reborn PRIVATE ${K2_APP_SOURCES})
 target_compile_definitions(K2000Reborn PUBLIC ${K2_APP_DEFS})

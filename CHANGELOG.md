@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.5.0
 
 - From James Whittaker's fork, the parts under the interface, nothing visible yet: a second, silent machine that reads the
   names and data of programs, keymaps and effects over SysEx; each program parameter's place and range; editing and saving
@@ -16,14 +16,15 @@
   program; the computer's digits, Enter, Esc, Backspace, Left and Right work the panel's buttons. The window is 36 pixels
   taller, and the second machine that reads the list of programs starts with it again.
 - James Whittaker's two rack panels, Rack and Flat rack, next to Black and Indigo in Settings, without their names; the
-  display has four colors of its own. Every panel has a level meter at the top right, and its buttons are key caps that
+  display has four colors of its own. Every panel has a level meter at the top right, quiet to loud from left to right, and its buttons are key caps that
   go down when pressed.
 - Also James Whittaker's: a right click on the panel opens a menu, with MIDI learn for every button, slider, wheel and
   pedal, next to pressing two neighbours at once and holding a foot switch. Settings can put 7 8 9 on top of the number
   pad, as on a computer.
 - The panel's name is a logo now, K2000 with a handwritten reborn, on all four panels. On Black and Indigo the drives
   moved up under the arrows and the Alpha Wheel, as on the racks, and their case is as tall as the racks', so without
-  the keyboard the window is the same height on all four panels.
+  the keyboard the window is the same height on all four panels. The rows of buttons under the display, and the drives,
+  use the room that made.
 - A MIDI light under the arrow buttons blinks when MIDI comes in, from the host or a MIDI port. MIDI clock and active
   sensing, which some keyboards send all the time, leave it dark.
 - Less CPU, the same sound: the sample chip reads the 16 words around a voice's place in one plain loop when none of them wraps,

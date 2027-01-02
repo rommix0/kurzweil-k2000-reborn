@@ -65,8 +65,8 @@ On macOS 11 or later, with the Xcode command line tools:
 To publish a release, give `app/CMakeLists.txt` the new version (three places), rename "Unreleased" in `CHANGELOG.md` to it,
 commit, and push a tag with that version:
 
-    git tag v1.4.0
-    git push origin main v1.4.0
+    git tag v1.5.0
+    git push origin main v1.5.0
 
 GitHub then builds and tests all three archives and publishes them, with that part of the changelog as the text.
 
