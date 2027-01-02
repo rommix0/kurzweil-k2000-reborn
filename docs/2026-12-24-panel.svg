@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560" width="1200" height="560"><rect x="0" y="0" width="1200" height="560" rx="0" fill="#1b1d21" stroke="#0b0c0e"/>
-<rect x="8" y="8" width="1184" height="300" rx="6" fill="#26292e" stroke="#0b0c0e"/>
+<rect x="8" y="8" width="1184" height="332" rx="6" fill="#26292e" stroke="#0b0c0e"/>
 <text x="28" y="36" font-size="24" fill="#f2eddc" text-anchor="start" font-family="Nimbus Sans Narrow, Liberation Sans Narrow, Arial Narrow" font-style="italic"><tspan font-weight="bold">K</tspan>2000 <tspan font-weight="bold">R</tspan>eborn</text>
 <path d="M31 43 H720 Q728 43 728 51 V246" fill="none" stroke="#4db071" stroke-width="1.5"/><path d="M32 43 H46 L42 49 H28 Z" fill="#4db071"/>
 <path d="M745 43 H854 Q862 43 862 51 V222" fill="none" stroke="#4db071" stroke-width="1.5"/><path d="M746 43 H760 L756 49 H742 Z" fill="#4db071"/>
@@ -111,92 +111,92 @@
 <text x="1043.0" y="289.5" font-size="13" fill="#f2eddc" text-anchor="middle" font-family="Nimbus Sans Narrow, Liberation Sans Narrow, Arial Narrow" font-style="italic"><tspan font-weight="bold">K</tspan>eyboard</text>
 <rect id="settings" x="1090" y="276" width="74" height="18" rx="3" fill="#2d3138" stroke="#0b0c0e"/>
 <text x="1127.0" y="289.5" font-size="13" fill="#f2eddc" text-anchor="middle" font-family="Nimbus Sans Narrow, Liberation Sans Narrow, Arial Narrow" font-style="italic"><tspan font-weight="bold">S</tspan>ettings</text>
-<rect x="33" y="330" width="6" height="180" rx="3" fill="#0c0d0f" stroke="#0b0c0e"/>
-<rect id="volume" x="20" y="330" width="32" height="20" rx="3" fill="#8b919b" stroke="#0b0c0e"/>
-<text x="36" y="532" font-size="13" fill="#f2eddc" text-anchor="middle" font-family="Nimbus Sans Narrow, Liberation Sans Narrow, Arial Narrow" font-style="italic"><tspan font-weight="bold">V</tspan>olume</text>
-<rect x="79" y="330" width="6" height="180" rx="3" fill="#0c0d0f" stroke="#0b0c0e"/>
-<rect id="dataSlider" x="66" y="490" width="32" height="20" rx="3" fill="#8b919b" stroke="#0b0c0e"/>
-<text x="82" y="532" font-size="13" fill="#f2eddc" text-anchor="middle" font-family="Nimbus Sans Narrow, Liberation Sans Narrow, Arial Narrow" font-style="italic"><tspan font-weight="bold">D</tspan>ata</text>
-<rect x="109" y="336" width="30" height="168" rx="8" fill="#111316" stroke="#0b0c0e"/>
-<rect id="pitchWheel" x="112" y="406" width="24" height="28" rx="5" fill="#6d737d" stroke="#0b0c0e"/>
-<text x="124" y="532" font-size="13" fill="#f2eddc" text-anchor="middle" font-family="Nimbus Sans Narrow, Liberation Sans Narrow, Arial Narrow" font-style="italic"><tspan font-weight="bold">P</tspan>itch</text>
-<rect x="147" y="336" width="30" height="168" rx="8" fill="#111316" stroke="#0b0c0e"/>
-<rect id="modWheel" x="150" y="476" width="24" height="28" rx="5" fill="#6d737d" stroke="#0b0c0e"/>
-<text x="162" y="532" font-size="13" fill="#f2eddc" text-anchor="middle" font-family="Nimbus Sans Narrow, Liberation Sans Narrow, Arial Narrow" font-style="italic"><tspan font-weight="bold">M</tspan>od</text>
-<rect x="201" y="330" width="6" height="180" rx="3" fill="#0c0d0f" stroke="#0b0c0e"/>
-<rect id="pressure" x="188" y="490" width="32" height="20" rx="3" fill="#8b919b" stroke="#0b0c0e"/>
-<text x="204" y="532" font-size="13" fill="#f2eddc" text-anchor="middle" font-family="Nimbus Sans Narrow, Liberation Sans Narrow, Arial Narrow" font-style="italic"><tspan font-weight="bold">P</tspan>ressure</text>
-<rect x="247" y="330" width="6" height="180" rx="3" fill="#0c0d0f" stroke="#0b0c0e"/>
-<rect id="controlPedal" x="234" y="490" width="32" height="20" rx="3" fill="#8b919b" stroke="#0b0c0e"/>
-<text x="250" y="532" font-size="13" fill="#f2eddc" text-anchor="middle" font-family="Nimbus Sans Narrow, Liberation Sans Narrow, Arial Narrow" font-style="italic"><tspan font-weight="bold">P</tspan>edal</text>
-<rect id="footSwitch1" x="282" y="362" width="44" height="22" rx="3" fill="#2d3138" stroke="#0b0c0e"/>
-<text x="304.0" y="377.0" font-size="13" fill="#f2eddc" text-anchor="middle" font-family="Nimbus Sans Narrow, Liberation Sans Narrow, Arial Narrow" font-style="italic" font-weight="bold">1</text>
-<rect id="footSwitch2" x="282" y="420" width="44" height="22" rx="3" fill="#2d3138" stroke="#0b0c0e"/>
-<text x="304.0" y="435.0" font-size="13" fill="#f2eddc" text-anchor="middle" font-family="Nimbus Sans Narrow, Liberation Sans Narrow, Arial Narrow" font-style="italic" font-weight="bold">2</text>
-<text x="304" y="356" font-size="13" fill="#f2eddc" text-anchor="middle" font-family="Nimbus Sans Narrow, Liberation Sans Narrow, Arial Narrow" font-style="italic"><tspan font-weight="bold">S</tspan>witch</text>
-<text x="304" y="532" font-size="13" fill="#f2eddc" text-anchor="middle" font-family="Nimbus Sans Narrow, Liberation Sans Narrow, Arial Narrow" font-style="italic"><tspan font-weight="bold">P</tspan>edals</text>
+<rect x="33" y="368" width="6" height="158" rx="3" fill="#0c0d0f" stroke="#0b0c0e"/>
+<rect id="volume" x="20" y="368" width="32" height="20" rx="3" fill="#8b919b" stroke="#0b0c0e"/>
+<text x="36" y="548" font-size="13" fill="#f2eddc" text-anchor="middle" font-family="Nimbus Sans Narrow, Liberation Sans Narrow, Arial Narrow" font-style="italic"><tspan font-weight="bold">V</tspan>olume</text>
+<rect x="79" y="368" width="6" height="158" rx="3" fill="#0c0d0f" stroke="#0b0c0e"/>
+<rect id="dataSlider" x="66" y="506" width="32" height="20" rx="3" fill="#8b919b" stroke="#0b0c0e"/>
+<text x="82" y="548" font-size="13" fill="#f2eddc" text-anchor="middle" font-family="Nimbus Sans Narrow, Liberation Sans Narrow, Arial Narrow" font-style="italic"><tspan font-weight="bold">D</tspan>ata</text>
+<rect x="109" y="374" width="30" height="146" rx="8" fill="#111316" stroke="#0b0c0e"/>
+<rect id="pitchWheel" x="112" y="433" width="24" height="28" rx="5" fill="#6d737d" stroke="#0b0c0e"/>
+<text x="124" y="548" font-size="13" fill="#f2eddc" text-anchor="middle" font-family="Nimbus Sans Narrow, Liberation Sans Narrow, Arial Narrow" font-style="italic"><tspan font-weight="bold">P</tspan>itch</text>
+<rect x="147" y="374" width="30" height="146" rx="8" fill="#111316" stroke="#0b0c0e"/>
+<rect id="modWheel" x="150" y="492" width="24" height="28" rx="5" fill="#6d737d" stroke="#0b0c0e"/>
+<text x="162" y="548" font-size="13" fill="#f2eddc" text-anchor="middle" font-family="Nimbus Sans Narrow, Liberation Sans Narrow, Arial Narrow" font-style="italic"><tspan font-weight="bold">M</tspan>od</text>
+<rect x="201" y="368" width="6" height="158" rx="3" fill="#0c0d0f" stroke="#0b0c0e"/>
+<rect id="pressure" x="188" y="506" width="32" height="20" rx="3" fill="#8b919b" stroke="#0b0c0e"/>
+<text x="204" y="548" font-size="13" fill="#f2eddc" text-anchor="middle" font-family="Nimbus Sans Narrow, Liberation Sans Narrow, Arial Narrow" font-style="italic"><tspan font-weight="bold">P</tspan>ressure</text>
+<rect x="247" y="368" width="6" height="158" rx="3" fill="#0c0d0f" stroke="#0b0c0e"/>
+<rect id="controlPedal" x="234" y="506" width="32" height="20" rx="3" fill="#8b919b" stroke="#0b0c0e"/>
+<text x="250" y="548" font-size="13" fill="#f2eddc" text-anchor="middle" font-family="Nimbus Sans Narrow, Liberation Sans Narrow, Arial Narrow" font-style="italic"><tspan font-weight="bold">P</tspan>edal</text>
+<rect id="footSwitch1" x="282" y="400" width="44" height="22" rx="3" fill="#2d3138" stroke="#0b0c0e"/>
+<text x="304.0" y="415.0" font-size="13" fill="#f2eddc" text-anchor="middle" font-family="Nimbus Sans Narrow, Liberation Sans Narrow, Arial Narrow" font-style="italic" font-weight="bold">1</text>
+<rect id="footSwitch2" x="282" y="458" width="44" height="22" rx="3" fill="#2d3138" stroke="#0b0c0e"/>
+<text x="304.0" y="473.0" font-size="13" fill="#f2eddc" text-anchor="middle" font-family="Nimbus Sans Narrow, Liberation Sans Narrow, Arial Narrow" font-style="italic" font-weight="bold">2</text>
+<text x="304" y="394" font-size="13" fill="#f2eddc" text-anchor="middle" font-family="Nimbus Sans Narrow, Liberation Sans Narrow, Arial Narrow" font-style="italic"><tspan font-weight="bold">S</tspan>witch</text>
+<text x="304" y="548" font-size="13" fill="#f2eddc" text-anchor="middle" font-family="Nimbus Sans Narrow, Liberation Sans Narrow, Arial Narrow" font-style="italic"><tspan font-weight="bold">P</tspan>edals</text>
 <g id="keyboard">
-<rect x="346.00" y="330" width="23.06" height="224" fill="#f3f1ea" stroke="#333"/>
-<rect x="369.06" y="330" width="23.06" height="224" fill="#f3f1ea" stroke="#333"/>
-<rect x="392.11" y="330" width="23.06" height="224" fill="#f3f1ea" stroke="#333"/>
-<rect x="415.17" y="330" width="23.06" height="224" fill="#f3f1ea" stroke="#333"/>
-<rect x="438.22" y="330" width="23.06" height="224" fill="#f3f1ea" stroke="#333"/>
-<rect x="461.28" y="330" width="23.06" height="224" fill="#f3f1ea" stroke="#333"/>
-<rect x="484.33" y="330" width="23.06" height="224" fill="#f3f1ea" stroke="#333"/>
-<rect x="507.39" y="330" width="23.06" height="224" fill="#f3f1ea" stroke="#333"/>
-<rect x="530.44" y="330" width="23.06" height="224" fill="#f3f1ea" stroke="#333"/>
-<rect x="553.50" y="330" width="23.06" height="224" fill="#f3f1ea" stroke="#333"/>
-<rect x="576.56" y="330" width="23.06" height="224" fill="#f3f1ea" stroke="#333"/>
-<rect x="599.61" y="330" width="23.06" height="224" fill="#f3f1ea" stroke="#333"/>
-<rect x="622.67" y="330" width="23.06" height="224" fill="#f3f1ea" stroke="#333"/>
-<rect x="645.72" y="330" width="23.06" height="224" fill="#f3f1ea" stroke="#333"/>
-<rect x="668.78" y="330" width="23.06" height="224" fill="#f3f1ea" stroke="#333"/>
-<rect x="691.83" y="330" width="23.06" height="224" fill="#f3f1ea" stroke="#333"/>
-<rect x="714.89" y="330" width="23.06" height="224" fill="#f3f1ea" stroke="#333"/>
-<rect x="737.94" y="330" width="23.06" height="224" fill="#f3f1ea" stroke="#333"/>
-<rect x="761.00" y="330" width="23.06" height="224" fill="#f3f1ea" stroke="#333"/>
-<rect x="784.06" y="330" width="23.06" height="224" fill="#f3f1ea" stroke="#333"/>
-<rect x="807.11" y="330" width="23.06" height="224" fill="#f3f1ea" stroke="#333"/>
-<rect x="830.17" y="330" width="23.06" height="224" fill="#f3f1ea" stroke="#333"/>
-<rect x="853.22" y="330" width="23.06" height="224" fill="#f3f1ea" stroke="#333"/>
-<rect x="876.28" y="330" width="23.06" height="224" fill="#f3f1ea" stroke="#333"/>
-<rect x="899.33" y="330" width="23.06" height="224" fill="#f3f1ea" stroke="#333"/>
-<rect x="922.39" y="330" width="23.06" height="224" fill="#f3f1ea" stroke="#333"/>
-<rect x="945.44" y="330" width="23.06" height="224" fill="#f3f1ea" stroke="#333"/>
-<rect x="968.50" y="330" width="23.06" height="224" fill="#f3f1ea" stroke="#333"/>
-<rect x="991.56" y="330" width="23.06" height="224" fill="#f3f1ea" stroke="#333"/>
-<rect x="1014.61" y="330" width="23.06" height="224" fill="#f3f1ea" stroke="#333"/>
-<rect x="1037.67" y="330" width="23.06" height="224" fill="#f3f1ea" stroke="#333"/>
-<rect x="1060.72" y="330" width="23.06" height="224" fill="#f3f1ea" stroke="#333"/>
-<rect x="1083.78" y="330" width="23.06" height="224" fill="#f3f1ea" stroke="#333"/>
-<rect x="1106.83" y="330" width="23.06" height="224" fill="#f3f1ea" stroke="#333"/>
-<rect x="1129.89" y="330" width="23.06" height="224" fill="#f3f1ea" stroke="#333"/>
-<rect x="1152.94" y="330" width="23.06" height="224" fill="#f3f1ea" stroke="#333"/>
-<rect x="362.14" y="330" width="13.83" height="139" fill="#15161a"/>
-<rect x="385.19" y="330" width="13.83" height="139" fill="#15161a"/>
-<rect x="431.31" y="330" width="13.83" height="139" fill="#15161a"/>
-<rect x="454.36" y="330" width="13.83" height="139" fill="#15161a"/>
-<rect x="477.42" y="330" width="13.83" height="139" fill="#15161a"/>
-<rect x="523.53" y="330" width="13.83" height="139" fill="#15161a"/>
-<rect x="546.58" y="330" width="13.83" height="139" fill="#15161a"/>
-<rect x="592.69" y="330" width="13.83" height="139" fill="#15161a"/>
-<rect x="615.75" y="330" width="13.83" height="139" fill="#15161a"/>
-<rect x="638.81" y="330" width="13.83" height="139" fill="#15161a"/>
-<rect x="684.92" y="330" width="13.83" height="139" fill="#15161a"/>
-<rect x="707.97" y="330" width="13.83" height="139" fill="#15161a"/>
-<rect x="754.08" y="330" width="13.83" height="139" fill="#15161a"/>
-<rect x="777.14" y="330" width="13.83" height="139" fill="#15161a"/>
-<rect x="800.19" y="330" width="13.83" height="139" fill="#15161a"/>
-<rect x="846.31" y="330" width="13.83" height="139" fill="#15161a"/>
-<rect x="869.36" y="330" width="13.83" height="139" fill="#15161a"/>
-<rect x="915.47" y="330" width="13.83" height="139" fill="#15161a"/>
-<rect x="938.53" y="330" width="13.83" height="139" fill="#15161a"/>
-<rect x="961.58" y="330" width="13.83" height="139" fill="#15161a"/>
-<rect x="1007.69" y="330" width="13.83" height="139" fill="#15161a"/>
-<rect x="1030.75" y="330" width="13.83" height="139" fill="#15161a"/>
-<rect x="1076.86" y="330" width="13.83" height="139" fill="#15161a"/>
-<rect x="1099.92" y="330" width="13.83" height="139" fill="#15161a"/>
-<rect x="1122.97" y="330" width="13.83" height="139" fill="#15161a"/>
+<rect x="346.00" y="368" width="23.06" height="186" fill="#f3f1ea" stroke="#333"/>
+<rect x="369.06" y="368" width="23.06" height="186" fill="#f3f1ea" stroke="#333"/>
+<rect x="392.11" y="368" width="23.06" height="186" fill="#f3f1ea" stroke="#333"/>
+<rect x="415.17" y="368" width="23.06" height="186" fill="#f3f1ea" stroke="#333"/>
+<rect x="438.22" y="368" width="23.06" height="186" fill="#f3f1ea" stroke="#333"/>
+<rect x="461.28" y="368" width="23.06" height="186" fill="#f3f1ea" stroke="#333"/>
+<rect x="484.33" y="368" width="23.06" height="186" fill="#f3f1ea" stroke="#333"/>
+<rect x="507.39" y="368" width="23.06" height="186" fill="#f3f1ea" stroke="#333"/>
+<rect x="530.44" y="368" width="23.06" height="186" fill="#f3f1ea" stroke="#333"/>
+<rect x="553.50" y="368" width="23.06" height="186" fill="#f3f1ea" stroke="#333"/>
+<rect x="576.56" y="368" width="23.06" height="186" fill="#f3f1ea" stroke="#333"/>
+<rect x="599.61" y="368" width="23.06" height="186" fill="#f3f1ea" stroke="#333"/>
+<rect x="622.67" y="368" width="23.06" height="186" fill="#f3f1ea" stroke="#333"/>
+<rect x="645.72" y="368" width="23.06" height="186" fill="#f3f1ea" stroke="#333"/>
+<rect x="668.78" y="368" width="23.06" height="186" fill="#f3f1ea" stroke="#333"/>
+<rect x="691.83" y="368" width="23.06" height="186" fill="#f3f1ea" stroke="#333"/>
+<rect x="714.89" y="368" width="23.06" height="186" fill="#f3f1ea" stroke="#333"/>
+<rect x="737.94" y="368" width="23.06" height="186" fill="#f3f1ea" stroke="#333"/>
+<rect x="761.00" y="368" width="23.06" height="186" fill="#f3f1ea" stroke="#333"/>
+<rect x="784.06" y="368" width="23.06" height="186" fill="#f3f1ea" stroke="#333"/>
+<rect x="807.11" y="368" width="23.06" height="186" fill="#f3f1ea" stroke="#333"/>
+<rect x="830.17" y="368" width="23.06" height="186" fill="#f3f1ea" stroke="#333"/>
+<rect x="853.22" y="368" width="23.06" height="186" fill="#f3f1ea" stroke="#333"/>
+<rect x="876.28" y="368" width="23.06" height="186" fill="#f3f1ea" stroke="#333"/>
+<rect x="899.33" y="368" width="23.06" height="186" fill="#f3f1ea" stroke="#333"/>
+<rect x="922.39" y="368" width="23.06" height="186" fill="#f3f1ea" stroke="#333"/>
+<rect x="945.44" y="368" width="23.06" height="186" fill="#f3f1ea" stroke="#333"/>
+<rect x="968.50" y="368" width="23.06" height="186" fill="#f3f1ea" stroke="#333"/>
+<rect x="991.56" y="368" width="23.06" height="186" fill="#f3f1ea" stroke="#333"/>
+<rect x="1014.61" y="368" width="23.06" height="186" fill="#f3f1ea" stroke="#333"/>
+<rect x="1037.67" y="368" width="23.06" height="186" fill="#f3f1ea" stroke="#333"/>
+<rect x="1060.72" y="368" width="23.06" height="186" fill="#f3f1ea" stroke="#333"/>
+<rect x="1083.78" y="368" width="23.06" height="186" fill="#f3f1ea" stroke="#333"/>
+<rect x="1106.83" y="368" width="23.06" height="186" fill="#f3f1ea" stroke="#333"/>
+<rect x="1129.89" y="368" width="23.06" height="186" fill="#f3f1ea" stroke="#333"/>
+<rect x="1152.94" y="368" width="23.06" height="186" fill="#f3f1ea" stroke="#333"/>
+<rect x="362.14" y="368" width="13.83" height="116" fill="#15161a"/>
+<rect x="385.19" y="368" width="13.83" height="116" fill="#15161a"/>
+<rect x="431.31" y="368" width="13.83" height="116" fill="#15161a"/>
+<rect x="454.36" y="368" width="13.83" height="116" fill="#15161a"/>
+<rect x="477.42" y="368" width="13.83" height="116" fill="#15161a"/>
+<rect x="523.53" y="368" width="13.83" height="116" fill="#15161a"/>
+<rect x="546.58" y="368" width="13.83" height="116" fill="#15161a"/>
+<rect x="592.69" y="368" width="13.83" height="116" fill="#15161a"/>
+<rect x="615.75" y="368" width="13.83" height="116" fill="#15161a"/>
+<rect x="638.81" y="368" width="13.83" height="116" fill="#15161a"/>
+<rect x="684.92" y="368" width="13.83" height="116" fill="#15161a"/>
+<rect x="707.97" y="368" width="13.83" height="116" fill="#15161a"/>
+<rect x="754.08" y="368" width="13.83" height="116" fill="#15161a"/>
+<rect x="777.14" y="368" width="13.83" height="116" fill="#15161a"/>
+<rect x="800.19" y="368" width="13.83" height="116" fill="#15161a"/>
+<rect x="846.31" y="368" width="13.83" height="116" fill="#15161a"/>
+<rect x="869.36" y="368" width="13.83" height="116" fill="#15161a"/>
+<rect x="915.47" y="368" width="13.83" height="116" fill="#15161a"/>
+<rect x="938.53" y="368" width="13.83" height="116" fill="#15161a"/>
+<rect x="961.58" y="368" width="13.83" height="116" fill="#15161a"/>
+<rect x="1007.69" y="368" width="13.83" height="116" fill="#15161a"/>
+<rect x="1030.75" y="368" width="13.83" height="116" fill="#15161a"/>
+<rect x="1076.86" y="368" width="13.83" height="116" fill="#15161a"/>
+<rect x="1099.92" y="368" width="13.83" height="116" fill="#15161a"/>
+<rect x="1122.97" y="368" width="13.83" height="116" fill="#15161a"/>
 </g>
 <text x="772" y="244" font-size="13" fill="#f2eddc" text-anchor="middle" font-family="Nimbus Sans Narrow, Liberation Sans Narrow, Arial Narrow" font-style="italic"><tspan font-weight="bold">F</tspan>loppy</text>
 <rect id="floppy" x="800" y="230" width="192" height="20" rx="3" fill="#0c0d0f"/>

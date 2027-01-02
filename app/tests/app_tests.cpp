@@ -1362,7 +1362,7 @@ TEST(app_panel_controls) {
     } gestures;
     p.addListener(&gestures);
     const struct { const char* id; float by, value; } drags[] = {
-        {"volume", 80, .5f}, {"dataSlider", -40, .25f}, {"modWheel", -70, .5f}, {"controlPedal", -500, 1}, {"modWheel", 500, 0}, {"pressure", -80, .5f}};
+        {"volume", 69, .5f}, {"dataSlider", -34.5f, .25f}, {"modWheel", -59, .5f}, {"controlPedal", -500, 1}, {"modWheel", 500, 0}, {"pressure", -69, .5f}};
     set(p, "volume", 1);
     int n = 0;
     for (const auto& d : drags) {
@@ -1471,7 +1471,7 @@ TEST(app_panel_keys) {
         m.down({keys.getRight() - 2, keys.getY() + 1});
         m.up();
         CHECK(m.take() == (Sent{{2, 96, 1}, {2, 96, 0}}));
-        m.down({keys.getX() + 23, keys.getY() + 70});  // the first black key, halfway down
+        m.down({keys.getX() + 23, keys.getY() + 58});  // the first black key, halfway down
         m.drag({keys.getX() + 35, keys.getY() + 150});
         m.drag({keys.getX() + 36, keys.getY() + 160});
         const auto sent = m.take();
@@ -1491,7 +1491,7 @@ TEST(app_panel_keys) {
     CHECK(get(p, "pressure") == 1);
     m.up();
     CHECK(get(p, "pressure") == 0);
-    CHECK(m.take() == (Sent{{2, 36, 122}, {2, 36, 0}, {2, 38, 127}, {2, 38, 0}}));
+    CHECK(m.take() == (Sent{{2, 36, 121}, {2, 36, 0}, {2, 38, 127}, {2, 38, 0}}));
     set(p, "pressure", .25f);  // the slider's
     m.down(key);
     m.drag(key.translated(0, 80));
@@ -1714,14 +1714,14 @@ TEST(app_panel_without_keyboard) {  // like the rack module: the window ends und
         const auto whole = painted(panel);
         const auto press = [&](const char* id) { m.down(middle(id)); m.up(); };
         press("hideKeyboard");
-        CHECK(panel.getWidth() == 1200 && panel.getHeight() == 346);
+        CHECK(panel.getWidth() == 1200 && panel.getHeight() == 384);
         const auto image = painted(panel);
         int wrong = 0;
         const auto differs = [&](int x, int y, int from) {  // more than by the rounding of an edge
             return std::abs(image.getPixelAt(x, y).getBrightness() - whole.getPixelAt(x, from).getBrightness()) > .01f;
         };
         for (int x = 0; x < 1180; ++x)  // right of it the window has its resize corner
-            for (int y = 0; y < 346; ++y) wrong += differs(x, y, y);
+            for (int y = 0; y < 384; ++y) wrong += differs(x, y, y);
         CHECK_EQ(wrong, 0);
         m.take();
         m.down({350, 306});  // under the buttons, where the keys were
@@ -1735,11 +1735,11 @@ TEST(app_panel_without_keyboard) {  // like the rack module: the window ends und
         press("settings");  // needs the whole height
         CHECK_EQ(panel.getHeight(), 596);
         panel.settingsPage().setVisible(false);
-        CHECK_EQ(panel.getHeight(), 346);
-        panel.setSize(900, 260);
+        CHECK_EQ(panel.getHeight(), 384);
+        panel.setSize(900, 288);
     }
     Panel again(p);
-    CHECK(again.getWidth() == 900 && again.getHeight() == 260);
+    CHECK(again.getWidth() == 900 && again.getHeight() == 288);
     Mouse m(again);
     m.down(middle("hideKeyboard"));
     m.up();
@@ -3021,7 +3021,7 @@ TEST(app_channels) {  // arrows, mouse wheel and list
         r.p.settings().setValue("hideKeyboard", true);
         Panel low(r.p);
         low.topBar().onChannels();
-        CHECK(low.channels().getHeight() == 346 && low.channels().row(15).getBottom() <= 346);
+        CHECK(low.channels().getHeight() == 384 && low.channels().row(15).getBottom() <= 384);
         bar.onChannels();
         list.keyPressed(juce::KeyPress(juce::KeyPress::escapeKey));
         CHECK(!list.isVisible());

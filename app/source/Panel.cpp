@@ -30,9 +30,9 @@ constexpr PanelItem kItems[] = {
     {"5", 1068, 96, 38, 18}, {"6", 1126, 96, 38, 18}, {"7", 1010, 136, 38, 18}, {"8", 1068, 136, 38, 18},
     {"9", 1126, 136, 38, 18}, {"plusminus", 1010, 176, 38, 18}, {"0", 1068, 176, 38, 18},
     {"clear", 1126, 176, 38, 18}, {"cancel", 1010, 222, 56, 20}, {"enter", 1108, 222, 56, 20},
-    {"hideKeyboard", 1006, 276, 74, 18}, {"settings", 1090, 276, 74, 18}, {"volume", 20, 330, 32, 20}, {"dataSlider", 66, 490, 32, 20},
-    {"pitchWheel", 112, 406, 24, 28}, {"modWheel", 150, 476, 24, 28}, {"pressure", 188, 490, 32, 20}, {"controlPedal", 234, 490, 32, 20},
-    {"footSwitch1", 282, 362, 44, 22}, {"footSwitch2", 282, 420, 44, 22},
+    {"hideKeyboard", 1006, 276, 74, 18}, {"settings", 1090, 276, 74, 18}, {"volume", 20, 368, 32, 20}, {"dataSlider", 66, 506, 32, 20},
+    {"pitchWheel", 112, 433, 24, 28}, {"modWheel", 150, 492, 24, 28}, {"pressure", 188, 506, 32, 20}, {"controlPedal", 234, 506, 32, 20},
+    {"footSwitch1", 282, 400, 44, 22}, {"footSwitch2", 282, 458, 44, 22},
     {"floppy", 800, 230, 192, 20}, {"scsi0", 800, 254, 192, 20}, {"scsi1", 800, 278, 192, 20},
 };
 
@@ -43,9 +43,9 @@ constexpr Label kLabels[] = {
     {"\xe2\x88\x92", 902, 193, Bold}, {"+", 958, 193, Bold}, 
     {"+/\xe2\x88\x92", 1029, 189, Bold}, {"UPPER/lower", 1029, 206, Second}, {"0", 1087, 189, Bold},
     {"0-9", 1087, 206, Second}, {"CLR", 1145, 189, Bold}, {"Space", 1145, 206, Second}, {"Cancel", 1038, 236.5f, Main},
-    {"Enter", 1136, 236.5f, Main}, {"Keyboard", 1043, 289.5f, Main}, {"Settings", 1127, 289.5f, Main}, {"Volume", 36, 532, Main},
-    {"Data", 82, 532, Main}, {"Pitch", 124, 532, Main}, {"Mod", 162, 532, Main}, {"Pressure", 204, 532, Main}, {"Pedal", 250, 532, Main},
-    {"1", 304, 377, Bold}, {"2", 304, 435, Bold}, {"Switch", 304, 356, Main}, {"Pedals", 304, 532, Main},
+    {"Enter", 1136, 236.5f, Main}, {"Keyboard", 1043, 289.5f, Main}, {"Settings", 1127, 289.5f, Main}, {"Volume", 36, 548, Main},
+    {"Data", 82, 548, Main}, {"Pitch", 124, 548, Main}, {"Mod", 162, 548, Main}, {"Pressure", 204, 548, Main}, {"Pedal", 250, 548, Main},
+    {"1", 304, 415, Bold}, {"2", 304, 473, Bold}, {"Switch", 304, 394, Main}, {"Pedals", 304, 548, Main},
     {"Floppy", 772, 244, Main}, {"SCSI 0", 772, 268, Main}, {"SCSI 1", 772, 292, Main}, {"MIDI", 792, 196, Main},
 };
 
@@ -75,9 +75,9 @@ constexpr float kPress = 8, kPressed = 80;  // from where a key was struck, down
 }  // namespace
 
 const PanelLayout& Panel::layout(Skin skin, bool flipped) {
-    static const PanelLayout reborn{std::vector<PanelItem>(std::begin(kItems), std::end(kItems)), {122, 62, 540, 144}, {346, 330, 830, 224}, {880, 62, 100, 100}, {1020, 15, 156, 17}, {792, 208}, 4,
-                                    139, 330, 510, 336, 504, 310, kHeight,
-                                    {122, 268, 540, 20}, {0, 50, kWidth, 250}, {20, 325, 320, 190}, {742, 228, 252, 74}};
+    static const PanelLayout reborn{std::vector<PanelItem>(std::begin(kItems), std::end(kItems)), {122, 62, 540, 144}, {346, 368, 830, 186}, {880, 62, 100, 100}, {1020, 15, 156, 17}, {792, 208}, 4,
+                                    116, 368, 526, 374, 520, 348, kHeight,  // the racks' heights: without the keyboard the window is the same
+                                    {122, 268, 540, 20}, {0, 50, kWidth, 250}, {20, 363, 320, 192}, {742, 228, 252, 74}};
     static const PanelLayout upsideDown = flippedPad(reborn);
     if (skin >= Skin::K2500) return rackLayout(skin, flipped);
     return flipped ? upsideDown : reborn;
@@ -635,9 +635,9 @@ void Panel::paintDrawing(juce::Graphics& g) {
     const auto look = displayLook(screen_);
     g.fillAll(skin.back);
     g.setColour(skin.rim);
-    g.fillRoundedRectangle(8, 8, 1184, 300, 6);
+    g.fillRoundedRectangle(8, 8, 1184, 332, 6);
     g.setColour(skin.panel);
-    g.fillRoundedRectangle(9, 9, 1182, 298, 5);
+    g.fillRoundedRectangle(9, 9, 1182, 330, 5);
     g.setColour(skin.line);
     for (const auto [left, right, end] : kLines) {
         juce::Path line, tab;
